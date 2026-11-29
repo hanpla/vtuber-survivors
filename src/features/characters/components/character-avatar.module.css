@@ -1,0 +1,61 @@
+.frame {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: var(--color-surface-inset);
+  border: var(--pixel-border-width) solid var(--color-border-strong);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.08),
+    inset -2px -2px 0 var(--color-border-strong);
+}
+
+.sm {
+  width: 48px;
+  height: 48px;
+}
+
+.md {
+  width: 64px;
+  height: 64px;
+}
+
+.lg {
+  width: 96px;
+  height: 96px;
+}
+
+.shape {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 62%;
+  height: 62%;
+  border: var(--pixel-border-width) solid var(--color-border-strong);
+  box-shadow: var(--pixel-shadow-sm);
+}
+
+.circle {
+  border-radius: 50%;
+}
+
+.square {
+  border-radius: 0;
+}
+
+.diamond {
+  width: 50%;
+  height: 50%;
+  transform: rotate(45deg);
+}
+
+.core {
+  width: 38%;
+  height: 38%;
+  border: var(--pixel-border-width) solid var(--color-border-strong);
+}
+
+.circle .core {
+  border-radius: 50%;
+}
