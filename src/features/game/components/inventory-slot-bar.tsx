@@ -1,8 +1,6 @@
-import { getPassiveById, getWeaponById } from "@/features/skills/registry";
-import type {
-  SkillIconVisual,
-  SkillSlotSnapshot,
-} from "@/features/skills/types";
+import { SkillIconBadge } from "@/features/skills/components/skill-icon-badge";
+import { getSkillIcon } from "@/features/skills/registry";
+import type { SkillSlotSnapshot } from "@/features/skills/types";
 
 import { MAX_PASSIVE_SLOTS, MAX_WEAPON_SLOTS } from "../constants";
 import styles from "./inventory-slot-bar.module.css";
@@ -17,16 +15,6 @@ type SlotRowProps = {
   items: readonly SkillSlotSnapshot[];
   maxSlots: number;
   kind: "weapon" | "passive";
-};
-
-const resolveSlotIcon = (
-  slot: SkillSlotSnapshot,
-  kind: "weapon" | "passive",
-): SkillIconVisual | undefined => {
-  if (kind === "weapon") {
-    return getWeaponById(slot.id)?.icon;
-  }
-  return getPassiveById(slot.id)?.icon;
 };
 
 function SlotRow({ rowLabel, items, maxSlots, kind }: SlotRowProps) {
@@ -47,11 +35,10 @@ function SlotRow({ rowLabel, items, maxSlots, kind }: SlotRowProps) {
             );
           }
 
-          const icon = resolveSlotIcon(slot, kind);
+          const icon = getSkillIcon(kind, slot.id);
           const isSignature = slot.category === "signature";
           const isMaxLevel = slot.level >= slot.maxLevel;
           const badgeText = isMaxLevel ? "MAX" : `LV.${slot.level}`;
-          const symbolLabel = icon?.label ?? slot.name.slice(0, 2);
 
           return (
             <div
@@ -59,15 +46,11 @@ function SlotRow({ rowLabel, items, maxSlots, kind }: SlotRowProps) {
               className={`${styles.slot} ${isSignature ? styles.slotSignature : ""}`}
               title={`${slot.name} (${badgeText})`}
             >
-              <span
-                className={styles.iconTile}
-                style={{
-                  backgroundColor: icon?.color ?? "#4B566E",
-                  borderColor: icon?.accentColor ?? "#0D0F14",
-                }}
-              >
-                <span className={styles.iconLabel}>{symbolLabel}</span>
-              </span>
+              <SkillIconBadge
+                icon={icon}
+                fallbackLabel={slot.name.slice(0, 2)}
+                size="xs"
+              />
               <span
                 className={`${styles.levelBadge} ${isMaxLevel ? styles.levelMax : ""}`}
               >

@@ -1,4 +1,6 @@
-import { useEffect, useId, useRef } from "react";
+import { useId } from "react";
+
+import { useNativeDialog } from "@/hooks/use-native-dialog";
 
 import { PixelButton } from "./pixel-button";
 import styles from "./confirm-dialog.module.css";
@@ -24,26 +26,13 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const { dialogRef } = useNativeDialog({ isOpen });
   const titleId = useId();
   const messageId = useId();
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) {
-      return;
-    }
-
-    if (isOpen && !dialog.open) {
-      dialog.showModal();
-    } else if (!isOpen && dialog.open) {
-      dialog.close();
-    }
-  }, [isOpen]);
-
   const handleClose = () => {
     const dialog = dialogRef.current;
-    if (!dialog) {
+    if (dialog === null) {
       return;
     }
 
@@ -66,9 +55,9 @@ export function ConfirmDialog({
       onClose={handleClose}
     >
       <div className={styles.body}>
-        <h1 id={titleId} className={styles.title}>
+        <h2 id={titleId} className={styles.title}>
           {title}
-        </h1>
+        </h2>
         <p id={messageId} className={styles.message}>
           {message}
         </p>

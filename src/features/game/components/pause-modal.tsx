@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef } from "react";
-import type { SyntheticEvent } from "react";
+import { useId } from "react";
 
 import { PixelButton } from "@/components/common/pixel-button";
+import { useNativeDialog } from "@/hooks/use-native-dialog";
 import { formatTimer } from "@/lib/utils";
 
 import styles from "./pause-modal.module.css";
@@ -29,27 +29,13 @@ export function PauseModal({
   onResume,
   onExitToLobby,
 }: PauseModalProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  // Prevent native dialog cancel so InputManager's ESC toggle remains the single source of truth
+  const { dialogRef, handleCancel } = useNativeDialog({
+    isOpen,
+    isCancelPrevented: true,
+  });
   const titleId = useId();
   const descId = useId();
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog === null) {
-      return;
-    }
-
-    if (isOpen && !dialog.open) {
-      dialog.showModal();
-    } else if (!isOpen && dialog.open) {
-      dialog.close();
-    }
-  }, [isOpen]);
-
-  // Prevent native dialog cancel so InputManager's ESC toggle remains the single source of truth
-  const handleCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
-    event.preventDefault();
-  };
 
   return (
     <dialog
@@ -77,11 +63,11 @@ export function PauseModal({
         </div>
         <div className={styles.statItem}>
           <span className={styles.statLabel}>레벨</span>
-          <span className={styles.statValue}>LV. {level}</span>
+          <span className={styles.statValue}>LV.{level}</span>
         </div>
         <div className={styles.statItem}>
           <span className={styles.statLabel}>처치 수</span>
-          <span className={styles.statValue}>{kills}</span>
+          <span className={styles.statValue}>{kills.toLocaleString()}</span>
         </div>
       </div>
 

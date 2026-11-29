@@ -1,12 +1,8 @@
-import { useEffect, useId, useRef } from "react";
-import type { SyntheticEvent } from "react";
+import { useEffect, useId } from "react";
 
-import {
-  BONUS_CARD_POOL,
-  getPassiveById,
-  getWeaponById,
-} from "@/features/skills/registry";
-import type { SkillIconVisual } from "@/features/skills/types";
+import { SkillIconBadge } from "@/features/skills/components/skill-icon-badge";
+import { getSkillIcon } from "@/features/skills/registry";
+import { useNativeDialog } from "@/hooks/use-native-dialog";
 
 import type { LevelUpChoiceItem, LevelUpChoicePayload } from "../types";
 import styles from "./level-up-modal.module.css";
@@ -14,18 +10,6 @@ import styles from "./level-up-modal.module.css";
 export type LevelUpModalProps = {
   payload: LevelUpChoicePayload | null;
   onSelectChoice: (choiceId: string) => void;
-};
-
-const resolveChoiceIcon = (
-  choice: LevelUpChoiceItem,
-): SkillIconVisual | undefined => {
-  if (choice.kind === "weapon") {
-    return getWeaponById(choice.id)?.icon;
-  }
-  if (choice.kind === "passive") {
-    return getPassiveById(choice.id)?.icon;
-  }
-  return BONUS_CARD_POOL.find((card) => card.id === choice.id)?.icon;
 };
 
 const resolveKindLabel = (kind: LevelUpChoiceItem["kind"]): string => {
@@ -49,23 +33,15 @@ const resolveProgressBadge = (choice: LevelUpChoiceItem): string => {
 };
 
 export function LevelUpModal({ payload, onSelectChoice }: LevelUpModalProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descId = useId();
   const isOpen = payload !== null;
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog === null) {
-      return;
-    }
-
-    if (isOpen && !dialog.open) {
-      dialog.showModal();
-    } else if (!isOpen && dialog.open) {
-      dialog.close();
-    }
-  }, [isOpen]);
+  // Prevent ESC from closing the level-up modal; a choice must be selected
+  const { dialogRef, handleCancel } = useNativeDialog({
+    isOpen,
+    isCancelPrevented: true,
+  });
 
   useEffect(() => {
     if (payload === null) {
@@ -103,11 +79,6 @@ export function LevelUpModal({ payload, onSelectChoice }: LevelUpModalProps) {
     };
   }, [payload, onSelectChoice]);
 
-  // Prevent ESC from closing the level-up modal; a choice must be selected
-  const handleCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
-    event.preventDefault();
-  };
-
   return (
     <dialog
       ref={dialogRef}
@@ -123,7 +94,7 @@ export function LevelUpModal({ payload, onSelectChoice }: LevelUpModalProps) {
               <h2 id={titleId} className={styles.title}>
                 LEVEL UP!
               </h2>
-              <span className={styles.levelBadge}>LV. {payload.level}</span>
+              <span className={styles.levelBadge}>LV.{payload.level}</span>
             </div>
             <p id={descId} className={styles.subtitle}>
               강화할 스킬을 선택하세요 (클릭 또는 숫자키 1 / 2 / 3)
@@ -132,7 +103,7 @@ export function LevelUpModal({ payload, onSelectChoice }: LevelUpModalProps) {
 
           <div className={styles.cardList}>
             {payload.choices.map((choice, index) => {
-              const icon = resolveChoiceIcon(choice);
+              const icon = getSkillIcon(choice.kind, choice.id);
               const progressBadge = resolveProgressBadge(choice);
               const kindLabel = resolveKindLabel(choice.kind);
 
@@ -146,17 +117,11 @@ export function LevelUpModal({ payload, onSelectChoice }: LevelUpModalProps) {
                 >
                   <span className={styles.keycap}>{index + 1}</span>
 
-                  <span
-                    className={styles.iconBox}
-                    style={{
-                      backgroundColor: icon?.color ?? "#4B566E",
-                      borderColor: icon?.accentColor ?? "#0D0F14",
-                    }}
-                  >
-                    <span className={styles.iconLabel}>
-                      {icon?.label ?? choice.name.slice(0, 2)}
-                    </span>
-                  </span>
+                  <SkillIconBadge
+                    icon={icon}
+                    fallbackLabel={choice.name.slice(0, 2)}
+                    size="lg"
+                  />
 
                   <span className={styles.cardBody}>
                     <span className={styles.cardTop}>

@@ -1,6 +1,8 @@
 import { PixelPanel } from "@/components/common/pixel-panel";
+import { SkillIconBadge } from "@/features/skills/components/skill-icon-badge";
 import {
   getPassiveById,
+  getSkillIcon,
   getSpecialById,
   getWeaponById,
 } from "@/features/skills/registry";
@@ -18,13 +20,8 @@ type SkillPreviewItem = {
   roleLabel: string;
   name: string;
   description: string;
-  icon: SkillIconVisual;
-};
-
-const FALLBACK_ICON: SkillIconVisual = {
-  color: "#4b566e",
-  accentColor: "#6c7a96",
-  label: "?",
+  icon?: SkillIconVisual;
+  fallbackLabel: string;
 };
 
 const formatPercent = (ratio: number): string => `${Math.round(ratio * 100)}%`;
@@ -39,19 +36,22 @@ export function CharacterDetailPanel({ character }: CharacterDetailPanelProps) {
       roleLabel: "기본 무기",
       name: weapon?.name ?? "알 수 없는 무기",
       description: weapon?.description ?? "무기 정보를 찾을 수 없습니다.",
-      icon: weapon?.icon ?? FALLBACK_ICON,
+      icon: getSkillIcon("weapon", character.signatureWeaponId),
+      fallbackLabel: "WP",
     },
     {
       roleLabel: "고유 패시브",
       name: passive?.name ?? "알 수 없는 패시브",
       description: passive?.description ?? "패시브 정보를 찾을 수 없습니다.",
-      icon: passive?.icon ?? FALLBACK_ICON,
+      icon: getSkillIcon("passive", character.signaturePassiveId),
+      fallbackLabel: "PS",
     },
     {
       roleLabel: "고유 필살기",
       name: special?.name ?? "알 수 없는 필살기",
       description: special?.description ?? "필살기 정보를 찾을 수 없습니다.",
-      icon: special?.icon ?? FALLBACK_ICON,
+      icon: getSkillIcon("special", character.specialId),
+      fallbackLabel: "SP",
     },
   ];
 
@@ -94,16 +94,11 @@ export function CharacterDetailPanel({ character }: CharacterDetailPanelProps) {
         <div className={styles.skillList}>
           {skillItems.map((item) => (
             <article key={item.roleLabel} className={styles.skillCard}>
-              <div
-                className={styles.skillIcon}
-                style={{
-                  backgroundColor: item.icon.color,
-                  borderColor: item.icon.accentColor,
-                }}
-                aria-hidden="true"
-              >
-                {item.icon.label}
-              </div>
+              <SkillIconBadge
+                icon={item.icon}
+                fallbackLabel={item.fallbackLabel}
+                size="lg"
+              />
               <div className={styles.skillBody}>
                 <div className={styles.skillMeta}>
                   <span className={styles.skillTag}>{item.roleLabel}</span>

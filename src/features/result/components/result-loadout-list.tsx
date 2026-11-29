@@ -1,9 +1,7 @@
 import { PixelPanel } from "@/components/common/pixel-panel";
-import { getPassiveById, getWeaponById } from "@/features/skills/registry";
-import type {
-  SkillIconVisual,
-  SkillSlotSnapshot,
-} from "@/features/skills/types";
+import { SkillIconBadge } from "@/features/skills/components/skill-icon-badge";
+import { getSkillIcon } from "@/features/skills/registry";
+import type { SkillSlotSnapshot } from "@/features/skills/types";
 
 import styles from "./result-loadout-list.module.css";
 
@@ -16,16 +14,6 @@ type LoadoutSectionProps = {
   title: string;
   items: readonly SkillSlotSnapshot[];
   kind: "weapon" | "passive";
-};
-
-const resolveSkillIcon = (
-  slot: SkillSlotSnapshot,
-  kind: "weapon" | "passive",
-): SkillIconVisual | undefined => {
-  if (kind === "weapon") {
-    return getWeaponById(slot.id)?.icon;
-  }
-  return getPassiveById(slot.id)?.icon;
 };
 
 function LoadoutSection({ title, items, kind }: LoadoutSectionProps) {
@@ -41,27 +29,21 @@ function LoadoutSection({ title, items, kind }: LoadoutSectionProps) {
       ) : (
         <ul className={styles.list}>
           {items.map((slot) => {
-            const icon = resolveSkillIcon(slot, kind);
+            const icon = getSkillIcon(kind, slot.id);
             const isSignature = slot.category === "signature";
             const isMaxLevel = slot.level >= slot.maxLevel;
             const levelText = isMaxLevel ? "MAX" : `LV.${slot.level}`;
-            const symbolLabel = icon?.label ?? slot.name.slice(0, 2);
 
             return (
               <li
                 key={slot.id}
                 className={`${styles.item} ${isSignature ? styles.itemSignature : ""}`}
               >
-                <span
-                  className={styles.iconTile}
-                  style={{
-                    backgroundColor: icon?.color ?? "#4B566E",
-                    borderColor: icon?.accentColor ?? "#0D0F14",
-                  }}
-                  aria-hidden="true"
-                >
-                  <span className={styles.iconLabel}>{symbolLabel}</span>
-                </span>
+                <SkillIconBadge
+                  icon={icon}
+                  fallbackLabel={slot.name.slice(0, 2)}
+                  size="md"
+                />
 
                 <div className={styles.itemInfo}>
                   <span className={styles.itemName}>{slot.name}</span>

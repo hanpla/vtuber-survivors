@@ -47,23 +47,6 @@
   box-shadow: none;
 }
 
-.iconTile {
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid var(--color-border-strong);
-}
-
-.iconLabel {
-  font-family: var(--font-pixel);
-  font-size: 0.625rem;
-  line-height: 1;
-  color: var(--color-text-inverse);
-  font-weight: 700;
-}
-
 .levelBadge {
   position: absolute;
   right: -2px;

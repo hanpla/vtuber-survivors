@@ -1,6 +1,11 @@
 import { PixelButton } from "@/components/common/pixel-button";
 import { PixelPanel } from "@/components/common/pixel-panel";
-import { getSpecialById, getWeaponById } from "@/features/skills/registry";
+import { SkillIconBadge } from "@/features/skills/components/skill-icon-badge";
+import {
+  getSkillIcon,
+  getSpecialById,
+  getWeaponById,
+} from "@/features/skills/registry";
 
 import type { CharacterConfig } from "../types";
 import { CharacterAvatar } from "./character-avatar";
@@ -43,16 +48,11 @@ export function SelectedCharacterSummary({
 
       <div className={styles.skills}>
         <div className={styles.skillChip}>
-          <span
-            className={styles.skillBadge}
-            style={{
-              backgroundColor: weapon?.icon.color ?? "#4b566e",
-              borderColor: weapon?.icon.accentColor ?? "#0d0f14",
-            }}
-            aria-hidden="true"
-          >
-            {weapon?.icon.label ?? "WP"}
-          </span>
+          <SkillIconBadge
+            icon={getSkillIcon("weapon", character.signatureWeaponId)}
+            fallbackLabel="WP"
+            size="sm"
+          />
           <div className={styles.skillText}>
             <span className={styles.skillRole}>기본 무기</span>
             <span className={styles.skillName}>
@@ -62,16 +62,11 @@ export function SelectedCharacterSummary({
         </div>
 
         <div className={styles.skillChip}>
-          <span
-            className={styles.skillBadge}
-            style={{
-              backgroundColor: special?.icon.color ?? "#4b566e",
-              borderColor: special?.icon.accentColor ?? "#0d0f14",
-            }}
-            aria-hidden="true"
-          >
-            {special?.icon.label ?? "SP"}
-          </span>
+          <SkillIconBadge
+            icon={getSkillIcon("special", character.specialId)}
+            fallbackLabel="SP"
+            size="sm"
+          />
           <div className={styles.skillText}>
             <span className={styles.skillRole}>고유 필살기</span>
             <span className={styles.skillName}>

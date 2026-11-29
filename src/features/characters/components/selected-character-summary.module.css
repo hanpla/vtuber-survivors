@@ -67,20 +67,6 @@
   min-width: 0;
 }
 
-.skillBadge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  font-family: var(--font-pixel);
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: var(--color-text-inverse);
-  border: var(--pixel-border-width) solid var(--color-border-strong);
-}
-
 .skillText {
   display: flex;
   flex-direction: column;
