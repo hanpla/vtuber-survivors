@@ -21,3 +21,6 @@ export const getStageById = (id: string): StageConfig | undefined =>
   STAGE_MAP.get(id);
 
 export const getDefaultStage = (): StageConfig => STAGE_1;
+
+export const resolveStageById = (id: string): StageConfig =>
+  getStageById(id) ?? getDefaultStage();

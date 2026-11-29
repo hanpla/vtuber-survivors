@@ -1,14 +1,8 @@
+import { getErrorMessage } from "./utils";
+
 export type StorageResult<T> =
   | { ok: true; value: T }
   | { ok: false; error: string };
-
-const getErrorMessage = (error: unknown, fallback: string): string => {
-  if (error instanceof Error && error.message.trim().length > 0) {
-    return error.message;
-  }
-
-  return fallback;
-};
 
 const isQuotaExceededError = (error: unknown): boolean => {
   if (!(error instanceof DOMException)) {

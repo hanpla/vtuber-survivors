@@ -4,8 +4,7 @@ import { CharacterDetailPanel } from "@/features/characters/components/character
 import { CharacterRosterGrid } from "@/features/characters/components/character-roster-grid";
 import {
   CHARACTER_ROSTER_SLOTS,
-  getCharacterById,
-  getDefaultCharacter,
+  resolveCharacterById,
 } from "@/features/characters/registry";
 import { useSaveStore } from "@/features/save/store";
 
@@ -17,8 +16,7 @@ export type CharacterSelectPageProps = {
 
 export function CharacterSelectPage({ onBack }: CharacterSelectPageProps) {
   const { save, selectCharacter } = useSaveStore();
-  const selectedCharacter =
-    getCharacterById(save.selectedCharacterId) ?? getDefaultCharacter();
+  const selectedCharacter = resolveCharacterById(save.selectedCharacterId);
 
   return (
     <section className="screen-container">

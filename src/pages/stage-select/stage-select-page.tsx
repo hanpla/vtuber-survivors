@@ -1,16 +1,12 @@
 import { PixelButton } from "@/components/common/pixel-button";
 import { ScreenHeader } from "@/components/layout/screen-header";
 import { SelectedCharacterSummary } from "@/features/characters/components/selected-character-summary";
-import {
-  getCharacterById,
-  getDefaultCharacter,
-} from "@/features/characters/registry";
+import { resolveCharacterById } from "@/features/characters/registry";
 import { useSaveStore } from "@/features/save/store";
 import { StageCarousel } from "@/features/stages/components/stage-carousel";
 import {
   STAGE_CATALOG,
-  getDefaultStage,
-  getStageById,
+  resolveStageById,
 } from "@/features/stages/registry";
 
 import styles from "./stage-select-page.module.css";
@@ -31,9 +27,8 @@ export function StageSelectPage({
   onBack,
 }: StageSelectPageProps) {
   const { save } = useSaveStore();
-  const selectedCharacter =
-    getCharacterById(save.selectedCharacterId) ?? getDefaultCharacter();
-  const currentStage = getStageById(selectedStageId) ?? getDefaultStage();
+  const selectedCharacter = resolveCharacterById(save.selectedCharacterId);
+  const currentStage = resolveStageById(selectedStageId);
 
   const handleStartGame = () => {
     onStartGame(currentStage.id, selectedCharacter.id);

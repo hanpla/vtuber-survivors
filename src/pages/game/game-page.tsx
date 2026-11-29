@@ -1,9 +1,6 @@
 import { useMemo } from "react";
 
-import {
-  getCharacterById,
-  getDefaultCharacter,
-} from "@/features/characters/registry";
+import { resolveCharacterById } from "@/features/characters/registry";
 import { GameCanvas } from "@/features/game/components/game-canvas";
 import { GameHud } from "@/features/game/components/game-hud";
 import { LevelUpModal } from "@/features/game/components/level-up-modal";
@@ -13,7 +10,7 @@ import { SpecialWarningBanner } from "@/features/game/components/special-warning
 import { useGameEngine } from "@/features/game/hooks/use-game-engine";
 import type { RunResult } from "@/features/game/types";
 import { useSaveStore } from "@/features/save/store";
-import { getDefaultStage, getStageById } from "@/features/stages/registry";
+import { resolveStageById } from "@/features/stages/registry";
 
 import styles from "./game-page.module.css";
 
@@ -31,8 +28,8 @@ export function GamePage({
   onExitToLobby,
 }: GamePageProps) {
   const { save } = useSaveStore();
-  const stage = getStageById(stageId) ?? getDefaultStage();
-  const character = getCharacterById(characterId) ?? getDefaultCharacter();
+  const stage = resolveStageById(stageId);
+  const character = resolveCharacterById(characterId);
 
   const callbacks = useMemo(
     () => ({

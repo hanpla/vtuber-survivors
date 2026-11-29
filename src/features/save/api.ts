@@ -3,6 +3,7 @@ import {
   removeStorageItem,
   writeStorageItem,
 } from "@/lib/storage";
+import { getErrorMessage } from "@/lib/utils";
 
 import {
   createDefaultSaveData,
@@ -46,10 +47,10 @@ export const persistSaveData = (data: SaveData): SaveActionResult => {
 
     return { ok: true };
   } catch (error: unknown) {
-    const message =
-      error instanceof Error && error.message.trim().length > 0
-        ? error.message
-        : "세이브 데이터를 직렬화하는 중 오류가 발생했습니다.";
+    const message = getErrorMessage(
+      error,
+      "세이브 데이터를 직렬화하는 중 오류가 발생했습니다.",
+    );
     console.error("[save] Failed to serialize save data:", message);
     return { ok: false, error: message };
   }
@@ -92,10 +93,10 @@ export const exportSaveToJsonFile = (data: SaveData): SaveActionResult => {
 
     return { ok: true };
   } catch (error: unknown) {
-    const message =
-      error instanceof Error && error.message.trim().length > 0
-        ? error.message
-        : "세이브 JSON 파일을 내보내는 중 오류가 발생했습니다.";
+    const message = getErrorMessage(
+      error,
+      "세이브 JSON 파일을 내보내는 중 오류가 발생했습니다.",
+    );
     console.error("[save] Failed to export save file:", message);
     return { ok: false, error: message };
   } finally {

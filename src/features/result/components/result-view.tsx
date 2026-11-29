@@ -1,9 +1,6 @@
 import { PixelButton } from "@/components/common/pixel-button";
-import {
-  getCharacterById,
-  getDefaultCharacter,
-} from "@/features/characters/registry";
-import { getDefaultStage, getStageById } from "@/features/stages/registry";
+import { resolveCharacterById } from "@/features/characters/registry";
+import { resolveStageById } from "@/features/stages/registry";
 
 import type { CompletedRunData } from "../types";
 import { ResultLoadoutList } from "./result-loadout-list";
@@ -21,9 +18,8 @@ export function ResultView({
   onRetry,
   onReturnToLobby,
 }: ResultViewProps) {
-  const character =
-    getCharacterById(result.characterId) ?? getDefaultCharacter();
-  const stage = getStageById(result.stageId) ?? getDefaultStage();
+  const character = resolveCharacterById(result.characterId);
+  const stage = resolveStageById(result.stageId);
 
   const isCleared = result.cleared;
 

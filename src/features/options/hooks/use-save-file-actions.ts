@@ -4,6 +4,7 @@ import type { ChangeEvent } from "react";
 import type { ToastTone } from "@/components/common/toast-banner";
 import { SAVE_EXPORT_FILENAME } from "@/features/save/defaults";
 import { useSaveStore } from "@/features/save/store";
+import { getErrorMessage } from "@/lib/utils";
 
 export type SaveToastState = {
   isOpen: boolean;
@@ -66,10 +67,10 @@ export const useSaveFileActions = () => {
 
         showToast("세이브 JSON을 성공적으로 불러왔습니다.", "success");
       } catch (error: unknown) {
-        const reason =
-          error instanceof Error && error.message.trim().length > 0
-            ? error.message
-            : "파일을 읽는 중 오류가 발생했습니다.";
+        const reason = getErrorMessage(
+          error,
+          "파일을 읽는 중 오류가 발생했습니다.",
+        );
         console.error("[options] Failed to read imported save file:", reason);
         showToast(`파일 읽기 실패: ${reason}`, "error");
       } finally {

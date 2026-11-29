@@ -41,3 +41,6 @@ export const getCharacterById = (id: string): CharacterConfig | undefined =>
   CHARACTER_MAP.get(id);
 
 export const getDefaultCharacter = (): CharacterConfig => TAMTAMBURIN_CHARACTER;
+
+export const resolveCharacterById = (id: string): CharacterConfig =>
+  getCharacterById(id) ?? getDefaultCharacter();
