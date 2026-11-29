@@ -7,6 +7,7 @@ import type { SaveOptions } from "@/features/save/types";
 import type { SkillCategory } from "@/features/skills/types";
 import type {
   EnemyPlaceholderShape,
+  LineRushDirection,
   SpecialPatternType,
   StageConfig,
 } from "@/features/stages/types";
@@ -215,6 +216,18 @@ export type SpecialWarningPayload = {
   text: string;
   durationSeconds: number;
   pattern: SpecialPatternType;
+};
+
+export type ResolvedLineRushDirection = Exclude<LineRushDirection, "random">;
+
+export type ActiveSpecialWarning = {
+  id: number;
+  pattern: SpecialPatternType;
+  remainingSeconds: number;
+  totalDurationSeconds: number;
+  direction?: ResolvedLineRushDirection;
+  rows?: number;
+  radius?: number;
 };
 
 export type SpecialCutInPayload = {
