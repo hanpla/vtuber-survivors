@@ -1,0 +1,24 @@
+.carousel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.arrowButton {
+  flex-shrink: 0;
+  width: 48px;
+  min-height: 88px;
+  padding: 0;
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 640px) {
+  .carousel {
+    gap: var(--space-2);
+  }
+
+  .arrowButton {
+    width: 40px;
+    min-height: 64px;
+  }
+}

@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { getDefaultCharacter } from "@/features/characters/registry";
+import { getDefaultStage } from "@/features/stages/registry";
 import { CharacterSelectPage } from "@/pages/character-select-page";
 import { GamePage } from "@/pages/game-page";
 import { LobbyPage } from "@/pages/lobby-page";
@@ -18,8 +20,29 @@ const APP_SCREEN = {
 
 export type AppScreen = (typeof APP_SCREEN)[keyof typeof APP_SCREEN];
 
+type CharacterSelectReturnScreen = "lobby" | "stage-select";
+
 export function App() {
   const [screen, setScreen] = useState<AppScreen>(APP_SCREEN.LOBBY);
+  const [selectedStageId, setSelectedStageId] = useState<string>(
+    () => getDefaultStage().id,
+  );
+  const [activeCharacterId, setActiveCharacterId] = useState<string>(
+    () => getDefaultCharacter().id,
+  );
+  const [characterSelectReturnTo, setCharacterSelectReturnTo] =
+    useState<CharacterSelectReturnScreen>(APP_SCREEN.LOBBY);
+
+  const handleOpenCharacterSelect = (returnTo: CharacterSelectReturnScreen) => {
+    setCharacterSelectReturnTo(returnTo);
+    setScreen(APP_SCREEN.CHARACTER_SELECT);
+  };
+
+  const handleStartGame = (stageId: string, characterId: string) => {
+    setSelectedStageId(stageId);
+    setActiveCharacterId(characterId);
+    setScreen(APP_SCREEN.GAME);
+  };
 
   const renderScreen = () => {
     switch (screen) {
@@ -27,17 +50,27 @@ export function App() {
         return (
           <LobbyPage
             onOpenStageSelect={() => setScreen(APP_SCREEN.STAGE_SELECT)}
-            onOpenCharacterSelect={() => setScreen(APP_SCREEN.CHARACTER_SELECT)}
+            onOpenCharacterSelect={() =>
+              handleOpenCharacterSelect(APP_SCREEN.LOBBY)
+            }
             onOpenOptions={() => setScreen(APP_SCREEN.OPTIONS)}
           />
         );
       case APP_SCREEN.CHARACTER_SELECT:
-        return <CharacterSelectPage onBack={() => setScreen(APP_SCREEN.LOBBY)} />;
+        return (
+          <CharacterSelectPage
+            onBack={() => setScreen(characterSelectReturnTo)}
+          />
+        );
       case APP_SCREEN.STAGE_SELECT:
         return (
           <StageSelectPage
-            onStartGame={() => setScreen(APP_SCREEN.GAME)}
-            onOpenCharacterSelect={() => setScreen(APP_SCREEN.CHARACTER_SELECT)}
+            selectedStageId={selectedStageId}
+            onSelectStage={setSelectedStageId}
+            onStartGame={handleStartGame}
+            onOpenCharacterSelect={() =>
+              handleOpenCharacterSelect(APP_SCREEN.STAGE_SELECT)
+            }
             onBack={() => setScreen(APP_SCREEN.LOBBY)}
           />
         );
@@ -46,6 +79,8 @@ export function App() {
       case APP_SCREEN.GAME:
         return (
           <GamePage
+            stageId={selectedStageId}
+            characterId={activeCharacterId}
             onFinishGame={() => setScreen(APP_SCREEN.RESULT)}
             onExitToLobby={() => setScreen(APP_SCREEN.LOBBY)}
           />
