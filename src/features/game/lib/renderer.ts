@@ -9,6 +9,7 @@ import type {
   PlayerState,
   ProjectileEntity,
   ResolvedLineRushDirection,
+  SpecialBarrageStrikeEntity,
   Vec2,
   XpGemEntity,
 } from "../types";
@@ -20,6 +21,7 @@ export type RenderSceneState = {
   player: PlayerState;
   enemies: readonly EnemyEntity[];
   projectiles: readonly ProjectileEntity[];
+  barrageStrikes: readonly SpecialBarrageStrikeEntity[];
   xpGems: readonly XpGemEntity[];
   damageNumbers: readonly DamageNumberEntity[];
   particles: readonly ParticleEntity[];
@@ -92,6 +94,7 @@ export class Renderer {
       player,
       enemies,
       projectiles,
+      barrageStrikes,
       xpGems,
       damageNumbers,
       particles,
@@ -127,6 +130,16 @@ export class Renderer {
         playerScreenX,
         playerScreenY,
         elapsedSeconds,
+      );
+    }
+
+    if (barrageStrikes.length > 0) {
+      this.renderBarrageTelegraphs(
+        barrageStrikes,
+        cameraLeft,
+        cameraTop,
+        camera.viewportWidth,
+        camera.viewportHeight,
       );
     }
 
@@ -192,6 +205,16 @@ export class Renderer {
       camera.viewportWidth,
       camera.viewportHeight,
     );
+
+    if (barrageStrikes.length > 0) {
+      this.renderBarrageProjectiles(
+        barrageStrikes,
+        cameraLeft,
+        cameraTop,
+        camera.viewportWidth,
+        camera.viewportHeight,
+      );
+    }
 
     this.renderParticles(particles, cameraLeft, cameraTop);
     this.renderDamageNumbers(damageNumbers, cameraLeft, cameraTop);
@@ -713,6 +736,223 @@ export class Renderer {
 
     this.ctx.fillStyle = "#FFFFFF";
     this.ctx.fillRect(-2, -2, 3, 3);
+    this.ctx.restore();
+  }
+
+  private renderBarrageTelegraphs(
+    strikes: readonly SpecialBarrageStrikeEntity[],
+    cameraLeft: number,
+    cameraTop: number,
+    viewportWidth: number,
+    viewportHeight: number,
+  ): void {
+    this.ctx.save();
+
+    for (const strike of strikes) {
+      if (!strike.alive) {
+        continue;
+      }
+
+      const screenX = Math.round(strike.targetX - cameraLeft);
+      const screenY = Math.round(strike.targetY - cameraTop);
+      const cullMargin = strike.impactRadius + VIEWPORT_CULL_MARGIN;
+      if (
+        screenX < -cullMargin ||
+        screenX > viewportWidth + cullMargin ||
+        screenY < -cullMargin ||
+        screenY > viewportHeight + cullMargin
+      ) {
+        continue;
+      }
+
+      const radius = Math.round(strike.impactRadius);
+
+      if (!strike.hasImpacted) {
+        const progress = Math.max(
+          0,
+          Math.min(1, strike.elapsedSeconds / Math.max(0.01, strike.telegraphSeconds)),
+        );
+
+        // Translucent target zone fill
+        this.ctx.globalAlpha = 0.12 + progress * 0.16;
+        this.ctx.fillStyle = strike.color;
+        this.ctx.beginPath();
+        this.ctx.arc(screenX, screenY, radius, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // Outer red/gold warning ring
+        this.ctx.globalAlpha = 0.85;
+        this.ctx.strokeStyle = "#FF595E";
+        this.ctx.lineWidth = 3;
+        this.ctx.beginPath();
+        this.ctx.arc(screenX, screenY, radius, 0, Math.PI * 2);
+        this.ctx.stroke();
+
+        // Inner gold expanding timing ring
+        const innerRadius = Math.max(4, Math.round(radius * progress));
+        this.ctx.globalAlpha = 0.9;
+        this.ctx.strokeStyle = strike.accentColor;
+        this.ctx.lineWidth = 2;
+        this.ctx.beginPath();
+        this.ctx.arc(screenX, screenY, innerRadius, 0, Math.PI * 2);
+        this.ctx.stroke();
+
+        // Center target marker
+        this.ctx.globalAlpha = 0.95;
+        this.ctx.fillStyle = strike.accentColor;
+        this.ctx.fillRect(screenX - 4, screenY - 1, 8, 2);
+        this.ctx.fillRect(screenX - 1, screenY - 4, 2, 8);
+      } else {
+        const impactProgress = Math.max(
+          0,
+          Math.min(
+            1,
+            (strike.elapsedSeconds - strike.telegraphSeconds) /
+              Math.max(0.01, strike.impactVisualSeconds),
+          ),
+        );
+        const fade = 1 - impactProgress;
+
+        // Brief bright impact flash fill
+        if (impactProgress < 0.45) {
+          this.ctx.globalAlpha = (1 - impactProgress / 0.45) * 0.45;
+          this.ctx.fillStyle = "#FFF3CC";
+          this.ctx.beginPath();
+          this.ctx.arc(screenX, screenY, Math.round(radius * 0.92), 0, Math.PI * 2);
+          this.ctx.fill();
+        }
+
+        // Expanding shockwave ring
+        const shockRadius = Math.round(radius * (0.85 + impactProgress * 0.35));
+        this.ctx.globalAlpha = fade * 0.9;
+        this.ctx.strokeStyle = strike.accentColor;
+        this.ctx.lineWidth = Math.max(1, Math.round(5 * fade));
+        this.ctx.beginPath();
+        this.ctx.arc(screenX, screenY, shockRadius, 0, Math.PI * 2);
+        this.ctx.stroke();
+      }
+    }
+
+    this.ctx.restore();
+  }
+
+  private renderBarrageProjectiles(
+    strikes: readonly SpecialBarrageStrikeEntity[],
+    cameraLeft: number,
+    cameraTop: number,
+    viewportWidth: number,
+    viewportHeight: number,
+  ): void {
+    for (const strike of strikes) {
+      if (!strike.alive || strike.hasImpacted) {
+        continue;
+      }
+
+      const progress = Math.max(
+        0,
+        Math.min(1, strike.elapsedSeconds / Math.max(0.01, strike.telegraphSeconds)),
+      );
+      const fallProgress = progress * progress;
+      const worldY = strike.startY + (strike.targetY - strike.startY) * fallProgress;
+
+      const screenX = Math.round(strike.targetX - cameraLeft);
+      const screenY = Math.round(worldY - cameraTop);
+
+      if (
+        screenX < -VIEWPORT_CULL_MARGIN ||
+        screenX > viewportWidth + VIEWPORT_CULL_MARGIN ||
+        screenY < -120 ||
+        screenY > viewportHeight + VIEWPORT_CULL_MARGIN
+      ) {
+        continue;
+      }
+
+      // Falling speed trail above the bomb
+      this.ctx.save();
+      this.ctx.globalAlpha = 0.45;
+      this.ctx.fillStyle = strike.accentColor;
+      this.ctx.fillRect(screenX - 4, screenY - 56, 8, 44);
+      this.ctx.globalAlpha = 0.25;
+      this.ctx.fillStyle = strike.color;
+      this.ctx.fillRect(screenX - 10, screenY - 40, 20, 28);
+      this.ctx.restore();
+
+      if (strike.variant === "tambourine") {
+        // Giant glowing tambourine bomb
+        this.ctx.save();
+        this.ctx.globalAlpha = 0.3;
+        this.ctx.fillStyle = strike.accentColor;
+        this.ctx.beginPath();
+        this.ctx.arc(screenX, screenY, 28, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.restore();
+
+        this.renderBoomerangTambourine(
+          screenX,
+          screenY,
+          23,
+          strike.rotation,
+          strike.color,
+          strike.accentColor,
+        );
+      } else {
+        this.renderBarrageNoteBomb(
+          screenX,
+          screenY,
+          strike.rotation * 0.25,
+          strike.color,
+          strike.accentColor,
+        );
+      }
+    }
+  }
+
+  private renderBarrageNoteBomb(
+    screenX: number,
+    screenY: number,
+    tilt: number,
+    color: string,
+    accentColor: string,
+  ): void {
+    this.ctx.save();
+    this.ctx.translate(screenX, screenY);
+    this.ctx.rotate(Math.sin(tilt) * 0.28);
+
+    // Outer glow
+    this.ctx.globalAlpha = 0.32;
+    this.ctx.fillStyle = accentColor;
+    this.ctx.beginPath();
+    this.ctx.arc(0, 4, 24, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Eighth note stem & flag
+    this.ctx.globalAlpha = 1;
+    this.ctx.fillStyle = accentColor;
+    this.ctx.strokeStyle = PIXEL_OUTLINE_COLOR;
+    this.ctx.lineWidth = 2;
+    this.ctx.fillRect(4, -22, 6, 26);
+    this.ctx.strokeRect(4, -22, 6, 26);
+
+    this.ctx.beginPath();
+    this.ctx.moveTo(10, -22);
+    this.ctx.lineTo(22, -14);
+    this.ctx.lineTo(22, -6);
+    this.ctx.lineTo(10, -13);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Note head
+    this.ctx.fillStyle = color;
+    this.ctx.beginPath();
+    this.ctx.ellipse(-2, 8, 13, 10, -0.3, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Specular pixel glint
+    this.ctx.fillStyle = "#FFF3CC";
+    this.ctx.fillRect(-8, 4, 5, 4);
+
     this.ctx.restore();
   }
 

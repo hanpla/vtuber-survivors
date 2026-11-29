@@ -3,6 +3,7 @@ import type {
   BoomerangWeaponConfig,
   HomingWeaponConfig,
   OrbitWeaponConfig,
+  SpecialConfig,
   TensionStackRules,
 } from "@/features/skills/types";
 
@@ -13,6 +14,7 @@ import type {
   ParticleEntity,
   PlayerState,
   ProjectileEntity,
+  SpecialBarrageStrikeEntity,
 } from "../types";
 
 const BOOMERANG_BASE_RADIUS = 13;
@@ -37,6 +39,17 @@ const DEATH_PARTICLE_MIN_SPEED = 60;
 const DEATH_PARTICLE_MAX_SPEED = 160;
 const DEATH_PARTICLE_LIFETIME = 0.38;
 
+const BARRAGE_FALL_HEIGHT = 520;
+const BARRAGE_IMPACT_VISUAL_SECONDS = 0.22;
+const BARRAGE_SPIN_RAD_PER_SEC = 10;
+const BARRAGE_KNOCKBACK_DISPLACEMENT_SCALE = 0.16;
+const BARRAGE_EXPLOSION_PARTICLE_COUNT = 12;
+const BARRAGE_EXPLOSION_MIN_SPEED = 90;
+const BARRAGE_EXPLOSION_MAX_SPEED = 240;
+const BARRAGE_EXPLOSION_LIFETIME = 0.42;
+const BARRAGE_IMPACT_SHAKE_INTENSITY = 3.2;
+const BARRAGE_IMPACT_SHAKE_DURATION = 0.1;
+
 export type CombatUpdateContext = {
   dt: number;
   player: PlayerState;
@@ -44,11 +57,13 @@ export type CombatUpdateContext = {
   passives: readonly InventorySlotSnapshot[];
   enemies: EnemyEntity[];
   projectiles: ProjectileEntity[];
+  barrageStrikes: SpecialBarrageStrikeEntity[];
   damageNumbers: DamageNumberEntity[];
   particles: ParticleEntity[];
   showDamageNumbers: boolean;
   onEnemyKilled: (enemy: EnemyEntity) => void;
   onPlayerDamaged: (damage: number, shakeIntensity: number, shakeDuration: number) => void;
+  onBarrageImpact?: (shakeIntensity: number, shakeDuration: number) => void;
 };
 
 export const isCircleColliding = (
@@ -126,11 +141,13 @@ export class CombatSystem {
       passives,
       enemies,
       projectiles,
+      barrageStrikes,
       damageNumbers,
       particles,
       showDamageNumbers,
       onEnemyKilled,
       onPlayerDamaged,
+      onBarrageImpact,
     } = context;
 
     const tensionRules = findTensionRules(passives);
@@ -159,9 +176,48 @@ export class CombatSystem {
       tensionRules,
       onEnemyKilled,
     );
+    this.updateBarrageStrikes(
+      dt,
+      player,
+      enemies,
+      barrageStrikes,
+      damageNumbers,
+      particles,
+      showDamageNumbers,
+      tensionRules,
+      onEnemyKilled,
+      onBarrageImpact,
+    );
     this.resolveEnemyPlayerCollisions(player, enemies, onPlayerDamaged);
     this.updateDamageNumbers(dt, damageNumbers);
     this.updateParticles(dt, particles);
+  }
+
+  public spawnBarrageStrike(
+    barrageStrikes: SpecialBarrageStrikeEntity[],
+    targetX: number,
+    targetY: number,
+    special: SpecialConfig,
+  ): void {
+    const { barrage, icon } = special;
+    barrageStrikes.push({
+      id: this.allocateId(),
+      targetX,
+      targetY,
+      startY: targetY - BARRAGE_FALL_HEIGHT,
+      impactRadius: barrage.impactRadius,
+      damageMultiplier: barrage.damageMultiplier,
+      knockbackForce: barrage.knockbackForce,
+      elapsedSeconds: 0,
+      telegraphSeconds: barrage.telegraphSeconds,
+      impactVisualSeconds: BARRAGE_IMPACT_VISUAL_SECONDS,
+      hasImpacted: false,
+      variant: Math.random() < 0.6 ? "tambourine" : "note",
+      rotation: Math.random() * Math.PI * 2,
+      color: icon.color,
+      accentColor: icon.accentColor,
+      alive: true,
+    });
   }
 
   public applyKillToTension(
@@ -796,6 +852,168 @@ export class CombatSystem {
           break;
         }
       }
+    }
+  }
+
+  private updateBarrageStrikes(
+    dt: number,
+    player: PlayerState,
+    enemies: EnemyEntity[],
+    barrageStrikes: SpecialBarrageStrikeEntity[],
+    damageNumbers: DamageNumberEntity[],
+    particles: ParticleEntity[],
+    showDamageNumbers: boolean,
+    tensionRules: TensionStackRules | null,
+    onEnemyKilled: (enemy: EnemyEntity) => void,
+    onBarrageImpact?: (shakeIntensity: number, shakeDuration: number) => void,
+  ): void {
+    for (const strike of barrageStrikes) {
+      if (!strike.alive) {
+        continue;
+      }
+
+      strike.elapsedSeconds += dt;
+      strike.rotation += BARRAGE_SPIN_RAD_PER_SEC * dt;
+
+      if (!strike.hasImpacted && strike.elapsedSeconds >= strike.telegraphSeconds) {
+        strike.hasImpacted = true;
+        this.resolveBarrageImpact(
+          strike,
+          player,
+          enemies,
+          damageNumbers,
+          particles,
+          showDamageNumbers,
+          tensionRules,
+          onEnemyKilled,
+          onBarrageImpact,
+        );
+      }
+
+      if (
+        strike.hasImpacted &&
+        strike.elapsedSeconds >= strike.telegraphSeconds + strike.impactVisualSeconds
+      ) {
+        strike.alive = false;
+      }
+    }
+  }
+
+  private resolveBarrageImpact(
+    strike: SpecialBarrageStrikeEntity,
+    player: PlayerState,
+    enemies: EnemyEntity[],
+    damageNumbers: DamageNumberEntity[],
+    particles: ParticleEntity[],
+    showDamageNumbers: boolean,
+    tensionRules: TensionStackRules | null,
+    onEnemyKilled: (enemy: EnemyEntity) => void,
+    onBarrageImpact?: (shakeIntensity: number, shakeDuration: number) => void,
+  ): void {
+    for (const enemy of enemies) {
+      if (!enemy.alive) {
+        continue;
+      }
+
+      if (
+        !isCircleColliding(
+          strike.targetX,
+          strike.targetY,
+          strike.impactRadius,
+          enemy.x,
+          enemy.y,
+          enemy.radius,
+        )
+      ) {
+        continue;
+      }
+
+      const { damage, isCrit } = this.rollDamage(strike.damageMultiplier, player);
+      enemy.hp -= damage;
+      enemy.hitFlashTimer = ENEMY_HIT_FLASH_SECONDS;
+
+      // Apply light radial knockback, scaled by enemy knockbackResistance
+      const resist = Math.max(0, Math.min(1, enemy.knockbackResistance));
+      const knockbackScale = 1 - resist;
+      if (knockbackScale > 0 && strike.knockbackForce > 0) {
+        const dx = enemy.x - strike.targetX;
+        const dy = enemy.y - strike.targetY;
+        const dist = Math.hypot(dx, dy);
+        const knockbackDist =
+          strike.knockbackForce *
+          BARRAGE_KNOCKBACK_DISPLACEMENT_SCALE *
+          knockbackScale;
+        if (dist > 0.001) {
+          enemy.x += (dx / dist) * knockbackDist;
+          enemy.y += (dy / dist) * knockbackDist;
+        } else {
+          const fallbackAngle = Math.random() * Math.PI * 2;
+          enemy.x += Math.cos(fallbackAngle) * knockbackDist;
+          enemy.y += Math.sin(fallbackAngle) * knockbackDist;
+        }
+      }
+
+      if (showDamageNumbers) {
+        this.spawnDamageNumber(
+          damageNumbers,
+          enemy.x,
+          enemy.y - enemy.radius * 0.5,
+          damage,
+          isCrit,
+        );
+      }
+
+      if (enemy.hp <= 0) {
+        enemy.alive = false;
+        this.spawnDeathParticles(
+          particles,
+          enemy.x,
+          enemy.y,
+          enemy.visual.placeholderColor,
+        );
+        this.applyKillToTension(player, tensionRules);
+        onEnemyKilled(enemy);
+      }
+    }
+
+    this.spawnBarrageExplosionParticles(
+      particles,
+      strike.targetX,
+      strike.targetY,
+      strike.color,
+      strike.accentColor,
+    );
+    onBarrageImpact?.(BARRAGE_IMPACT_SHAKE_INTENSITY, BARRAGE_IMPACT_SHAKE_DURATION);
+  }
+
+  private spawnBarrageExplosionParticles(
+    particles: ParticleEntity[],
+    x: number,
+    y: number,
+    primaryColor: string,
+    accentColor: string,
+  ): void {
+    const palette = [primaryColor, accentColor, "#FFF3CC", "#FF595E"];
+    for (let i = 0; i < BARRAGE_EXPLOSION_PARTICLE_COUNT; i += 1) {
+      const angle =
+        (Math.PI * 2 * i) / BARRAGE_EXPLOSION_PARTICLE_COUNT +
+        (Math.random() - 0.5) * 0.35;
+      const speed =
+        BARRAGE_EXPLOSION_MIN_SPEED +
+        Math.random() * (BARRAGE_EXPLOSION_MAX_SPEED - BARRAGE_EXPLOSION_MIN_SPEED);
+      const color = palette[i % palette.length] ?? accentColor;
+      particles.push({
+        id: this.allocateId(),
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: i % 3 === 0 ? 7 : 5,
+        color,
+        age: 0,
+        maxAge: BARRAGE_EXPLOSION_LIFETIME * (0.7 + Math.random() * 0.45),
+        alive: true,
+      });
     }
   }
 

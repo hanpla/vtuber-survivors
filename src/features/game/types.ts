@@ -164,6 +164,27 @@ export type ParticleEntity = {
   alive: boolean;
 };
 
+export type SpecialBarrageVariant = "tambourine" | "note";
+
+export type SpecialBarrageStrikeEntity = {
+  id: number;
+  targetX: number;
+  targetY: number;
+  startY: number;
+  impactRadius: number;
+  damageMultiplier: number;
+  knockbackForce: number;
+  elapsedSeconds: number;
+  telegraphSeconds: number;
+  impactVisualSeconds: number;
+  hasImpacted: boolean;
+  variant: SpecialBarrageVariant;
+  rotation: number;
+  color: string;
+  accentColor: string;
+  alive: boolean;
+};
+
 export type CameraState = {
   x: number;
   y: number;

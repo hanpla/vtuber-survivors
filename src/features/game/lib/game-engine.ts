@@ -5,6 +5,7 @@ import {
   getSpecialById,
   getWeaponById,
 } from "@/features/skills/registry";
+import type { SpecialConfig } from "@/features/skills/types";
 import type { StageConfig } from "@/features/stages/types";
 
 import type {
@@ -20,6 +21,7 @@ import type {
   PlayerState,
   ProjectileEntity,
   RunResult,
+  SpecialBarrageStrikeEntity,
   XpGemEntity,
 } from "../types";
 import {
@@ -141,6 +143,7 @@ const createInitialPassives = (
 
 export class GameEngine {
   private readonly character: CharacterConfig;
+  private readonly specialConfig: SpecialConfig | null;
   private readonly stage: StageConfig;
   private readonly callbacks: GameEngineCallbacks;
   private readonly renderer: Renderer;
@@ -157,6 +160,7 @@ export class GameEngine {
 
   private readonly enemies: EnemyEntity[] = [];
   private readonly projectiles: ProjectileEntity[] = [];
+  private readonly barrageStrikes: SpecialBarrageStrikeEntity[] = [];
   private readonly xpGems: XpGemEntity[] = [];
   private readonly damageNumbers: DamageNumberEntity[] = [];
   private readonly particles: ParticleEntity[] = [];
@@ -165,6 +169,9 @@ export class GameEngine {
   private kills = 0;
   private timeScale = 1;
   private isSpecialActive = false;
+  private specialCutInRemaining = 0;
+  private specialBarrageRemaining = 0;
+  private specialBarrageSpawnTimer = 0;
   private isRunning = false;
   private isPaused = false;
   private pendingLevelUps = 0;
@@ -179,6 +186,7 @@ export class GameEngine {
 
   constructor(config: GameEngineConfig) {
     this.character = config.character;
+    this.specialConfig = getSpecialById(config.character.specialId) ?? null;
     this.stage = config.stage;
     this.options = config.options;
     this.callbacks = config.callbacks ?? {};
@@ -402,6 +410,7 @@ export class GameEngine {
     this.updatePlayer(scaledDt);
     this.updateCamera(unscaledDt);
     this.updateAim();
+    this.updateSpecial(unscaledDt, scaledDt);
 
     this.waveManager.update({
       dt: scaledDt,
@@ -421,11 +430,13 @@ export class GameEngine {
       passives: this.passives,
       enemies: this.enemies,
       projectiles: this.projectiles,
+      barrageStrikes: this.barrageStrikes,
       damageNumbers: this.damageNumbers,
       particles: this.particles,
       showDamageNumbers: this.options.showDamageNumbers,
       onEnemyKilled: this.handleEnemyKilled,
       onPlayerDamaged: this.handlePlayerDamaged,
+      onBarrageImpact: this.handleBarrageImpact,
     });
 
     const gainedLevels = this.progressionSystem.updateXpGems(
@@ -436,6 +447,7 @@ export class GameEngine {
 
     compactAlive(this.enemies);
     compactAlive(this.projectiles);
+    compactAlive(this.barrageStrikes);
     compactAlive(this.xpGems);
     compactAlive(this.damageNumbers);
     compactAlive(this.particles);
@@ -556,6 +568,7 @@ export class GameEngine {
       player: this.player,
       enemies: this.enemies,
       projectiles: this.projectiles,
+      barrageStrikes: this.barrageStrikes,
       xpGems: this.xpGems,
       damageNumbers: this.damageNumbers,
       particles: this.particles,
@@ -601,6 +614,10 @@ export class GameEngine {
 
     this.hasEnded = true;
     this.isRunning = false;
+    this.isSpecialActive = false;
+    this.specialCutInRemaining = 0;
+    this.specialBarrageRemaining = 0;
+    this.setTimeScale(1);
     this.inputManager.clearKeys();
 
     if (this.rafId !== null) {
@@ -630,8 +647,85 @@ export class GameEngine {
     this.callbacks.onHudUpdate?.(this.getHudSnapshot());
   }
 
+  private addSpecialGauge(amount: number): void {
+    if (
+      amount <= 0 ||
+      this.isSpecialActive ||
+      this.player.specialGauge >= this.player.maxSpecialGauge
+    ) {
+      return;
+    }
+
+    const wasReady = this.player.specialGauge >= this.player.maxSpecialGauge;
+    this.player.specialGauge = Math.min(
+      this.player.maxSpecialGauge,
+      this.player.specialGauge + amount,
+    );
+
+    if (!wasReady && this.player.specialGauge >= this.player.maxSpecialGauge) {
+      this.emitHudSnapshot();
+    }
+  }
+
+  private updateSpecial(unscaledDt: number, scaledDt: number): void {
+    if (this.specialConfig === null) {
+      return;
+    }
+
+    if (!this.isSpecialActive) {
+      this.addSpecialGauge(this.specialConfig.chargePerSecond * scaledDt);
+      return;
+    }
+
+    // Cut-in slow-motion phase uses unscaled real time so it lasts exactly cutInDurationSeconds
+    if (this.specialCutInRemaining > 0) {
+      this.specialCutInRemaining = Math.max(
+        0,
+        this.specialCutInRemaining - unscaledDt,
+      );
+      if (this.specialCutInRemaining <= 0) {
+        this.setTimeScale(1);
+      }
+      return;
+    }
+
+    // Barrage phase: rain bombs around the live mouse cursor world position
+    const { barrage } = this.specialConfig;
+    this.specialBarrageRemaining = Math.max(
+      0,
+      this.specialBarrageRemaining - scaledDt,
+    );
+    this.specialBarrageSpawnTimer -= scaledDt;
+
+    while (
+      this.specialBarrageSpawnTimer <= 0 &&
+      this.specialBarrageRemaining > 0
+    ) {
+      this.specialBarrageSpawnTimer += barrage.intervalSeconds;
+      const angle = Math.random() * Math.PI * 2;
+      const radius = Math.sqrt(Math.random()) * barrage.targetScatterRadius;
+      const targetX = this.player.aimWorldX + Math.cos(angle) * radius;
+      const targetY = this.player.aimWorldY + Math.sin(angle) * radius;
+
+      this.combatSystem.spawnBarrageStrike(
+        this.barrageStrikes,
+        targetX,
+        targetY,
+        this.specialConfig,
+      );
+    }
+
+    if (this.specialBarrageRemaining <= 0) {
+      this.isSpecialActive = false;
+      this.emitHudSnapshot();
+    }
+  }
+
   private readonly handleEnemyKilled = (enemy: EnemyEntity): void => {
     this.kills += 1;
+    if (this.specialConfig !== null && !this.isSpecialActive) {
+      this.addSpecialGauge(this.specialConfig.chargePerKill);
+    }
     this.progressionSystem.spawnXpGem(
       this.xpGems,
       enemy.x,
@@ -649,15 +743,47 @@ export class GameEngine {
     this.emitHudSnapshot();
   };
 
+  private readonly handleBarrageImpact = (
+    shakeIntensity: number,
+    shakeDuration: number,
+  ): void => {
+    this.triggerScreenShake(shakeIntensity, shakeDuration);
+  };
+
   private readonly handleSpecialTrigger = (): void => {
-    // Full special barrage execution is implemented in T-11.
     if (
       this.hasEnded ||
       this.isPaused ||
+      this.isLevelUpModalOpen ||
+      this.isSpecialActive ||
+      this.specialConfig === null ||
       this.player.specialGauge < this.player.maxSpecialGauge
     ) {
       return;
     }
+
+    this.player.specialGauge = 0;
+    this.player.specialUses += 1;
+    this.player.invincibleTimer = Math.max(
+      this.player.invincibleTimer,
+      this.specialConfig.invincibleSeconds,
+    );
+    this.player.animState = "special";
+
+    this.isSpecialActive = true;
+    this.specialCutInRemaining = this.specialConfig.cutInDurationSeconds;
+    this.specialBarrageRemaining = this.specialConfig.barrage.durationSeconds;
+    this.specialBarrageSpawnTimer = 0;
+    this.setTimeScale(this.specialConfig.cutInTimeScale);
+
+    this.callbacks.onSpecialCutIn?.({
+      characterId: this.character.id,
+      characterName: this.character.name,
+      specialName: this.specialConfig.name,
+      cutInText: this.specialConfig.cutInText,
+      durationSeconds: this.specialConfig.cutInDurationSeconds,
+    });
+    this.emitHudSnapshot();
   };
 
   private readonly handlePauseToggle = (): void => {
