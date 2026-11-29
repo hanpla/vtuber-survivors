@@ -12,12 +12,15 @@ export type ToastBannerProps = {
   onDismiss: () => void;
 };
 
-type AriaNotifyDocument = Document & {
-  ariaNotify?: (
+type AriaNotifyCapable = {
+  ariaNotify: (
     message: string,
     options?: { priority?: "normal" | "high" },
   ) => void;
 };
+
+const hasAriaNotify = (doc: Document): doc is Document & AriaNotifyCapable =>
+  "ariaNotify" in doc && typeof doc.ariaNotify === "function";
 
 const supportsPopoverApi = () =>
   typeof HTMLElement !== "undefined" &&
@@ -50,13 +53,10 @@ export function ToastBanner({
       }
     }
 
-    if (isOpen && message) {
-      const doc = document as AriaNotifyDocument;
-      if (typeof doc.ariaNotify === "function") {
-        doc.ariaNotify(message, {
-          priority: tone === "error" ? "high" : "normal",
-        });
-      }
+    if (isOpen && message && hasAriaNotify(document)) {
+      document.ariaNotify(message, {
+        priority: tone === "error" ? "high" : "normal",
+      });
     }
   }, [isOpen, message, tone]);
 
