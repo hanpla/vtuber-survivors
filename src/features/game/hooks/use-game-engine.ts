@@ -9,6 +9,7 @@ import { GameEngine } from "../lib/game-engine";
 import type {
   GameEngineCallbacks,
   HudSnapshot,
+  LevelUpChoicePayload,
   SpecialWarningPayload,
 } from "../types";
 
@@ -24,6 +25,8 @@ export type UseGameEngineResult = {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   hudSnapshot: HudSnapshot | null;
   specialWarning: SpecialWarningPayload | null;
+  levelUpPayload: LevelUpChoicePayload | null;
+  selectLevelUpChoice: (choiceId: string) => void;
   pause: () => void;
   resume: () => void;
   togglePause: () => void;
@@ -46,6 +49,8 @@ export const useGameEngine = ({
   const [hudSnapshot, setHudSnapshot] = useState<HudSnapshot | null>(null);
   const [specialWarning, setSpecialWarning] =
     useState<SpecialWarningPayload | null>(null);
+  const [levelUpPayload, setLevelUpPayload] =
+    useState<LevelUpChoicePayload | null>(null);
 
   useEffect(() => {
     callbacksRef.current = callbacks;
@@ -83,6 +88,7 @@ export const useGameEngine = ({
           setHudSnapshot(snapshot);
         },
         onLevelUp: (payload) => {
+          setLevelUpPayload(payload);
           callbacksRef.current?.onLevelUp?.(payload);
         },
         onSpecialWarning: (payload) => {
@@ -101,6 +107,7 @@ export const useGameEngine = ({
         onGameEnd: (result) => {
           clearWarningTimer();
           setSpecialWarning(null);
+          setLevelUpPayload(null);
           callbacksRef.current?.onGameEnd?.(result);
         },
         onPauseToggle: () => {
@@ -147,6 +154,11 @@ export const useGameEngine = ({
     };
   }, [character, stage]);
 
+  const selectLevelUpChoice = useCallback((choiceId: string) => {
+    setLevelUpPayload(null);
+    engineRef.current?.selectLevelUpChoice(choiceId);
+  }, []);
+
   const pause = useCallback(() => {
     engineRef.current?.pause();
   }, []);
@@ -166,6 +178,8 @@ export const useGameEngine = ({
     canvasRef,
     hudSnapshot,
     specialWarning,
+    levelUpPayload,
+    selectLevelUpChoice,
     pause,
     resume,
     togglePause,

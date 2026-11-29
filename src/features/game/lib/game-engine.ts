@@ -15,10 +15,12 @@ import type {
   GameEngineConfig,
   HudSnapshot,
   InventorySlotSnapshot,
+  LevelUpChoiceItem,
   ParticleEntity,
   PlayerState,
   ProjectileEntity,
   RunResult,
+  XpGemEntity,
 } from "../types";
 import {
   CombatSystem,
@@ -26,6 +28,7 @@ import {
   findTensionRules,
 } from "./combat-system";
 import { InputManager } from "./input-manager";
+import { computeRequiredXp, ProgressionSystem } from "./progression-system";
 import { Renderer } from "./renderer";
 import { WaveManager } from "./wave-manager";
 
@@ -36,11 +39,6 @@ const PLAYER_DEFAULT_RADIUS = 16;
 const DEFAULT_MAX_SPECIAL_GAUGE = 100;
 const DEFAULT_MAX_TENSION_STACKS = 20;
 const DEFAULT_TENSION_AURA_COLOR = "#F5B700";
-
-const computeRequiredXp = (level: number): number => {
-  const step = Math.max(0, level - 1);
-  return 30 + step * 25 + step * step * 4;
-};
 
 const compactAlive = <T extends { alive: boolean }>(items: T[]): void => {
   let writeIndex = 0;
@@ -142,11 +140,13 @@ const createInitialPassives = (
 };
 
 export class GameEngine {
+  private readonly character: CharacterConfig;
   private readonly stage: StageConfig;
   private readonly callbacks: GameEngineCallbacks;
   private readonly renderer: Renderer;
   private readonly inputManager: InputManager;
   private readonly combatSystem = new CombatSystem();
+  private readonly progressionSystem = new ProgressionSystem();
   private readonly waveManager: WaveManager;
 
   private options: SaveOptions;
@@ -157,6 +157,7 @@ export class GameEngine {
 
   private readonly enemies: EnemyEntity[] = [];
   private readonly projectiles: ProjectileEntity[] = [];
+  private readonly xpGems: XpGemEntity[] = [];
   private readonly damageNumbers: DamageNumberEntity[] = [];
   private readonly particles: ParticleEntity[] = [];
 
@@ -166,6 +167,9 @@ export class GameEngine {
   private isSpecialActive = false;
   private isRunning = false;
   private isPaused = false;
+  private pendingLevelUps = 0;
+  private isLevelUpModalOpen = false;
+  private currentLevelUpChoices: readonly LevelUpChoiceItem[] = [];
   private hasEnded = false;
   private isDestroyed = false;
 
@@ -174,6 +178,7 @@ export class GameEngine {
   private hudAccumulator = 0;
 
   constructor(config: GameEngineConfig) {
+    this.character = config.character;
     this.stage = config.stage;
     this.options = config.options;
     this.callbacks = config.callbacks ?? {};
@@ -245,11 +250,43 @@ export class GameEngine {
   }
 
   public togglePause(): void {
+    if (this.isLevelUpModalOpen || this.hasEnded) {
+      return;
+    }
     if (this.isPaused) {
       this.resume();
     } else {
       this.pause();
     }
+  }
+
+  public selectLevelUpChoice(choiceId: string): void {
+    if (this.isDestroyed || this.hasEnded || !this.isLevelUpModalOpen) {
+      return;
+    }
+
+    const chosen = this.currentLevelUpChoices.find(
+      (item) => item.id === choiceId,
+    );
+    if (chosen !== undefined) {
+      this.progressionSystem.applyChoice(
+        chosen,
+        this.player,
+        this.character.baseStats,
+        this.weapons,
+        this.passives,
+      );
+    }
+
+    this.isLevelUpModalOpen = false;
+    this.currentLevelUpChoices = [];
+
+    if (this.pendingLevelUps > 0) {
+      this.tryOpenNextLevelUp();
+      return;
+    }
+
+    this.resume();
   }
 
   public setTimeScale(scale: number): void {
@@ -331,6 +368,7 @@ export class GameEngine {
     }
 
     this.combatSystem.reset();
+    this.progressionSystem.reset();
     this.waveManager.reset();
     this.inputManager.destroy();
     this.renderer.destroy();
@@ -390,8 +428,15 @@ export class GameEngine {
       onPlayerDamaged: this.handlePlayerDamaged,
     });
 
+    const gainedLevels = this.progressionSystem.updateXpGems(
+      scaledDt,
+      this.player,
+      this.xpGems,
+    );
+
     compactAlive(this.enemies);
     compactAlive(this.projectiles);
+    compactAlive(this.xpGems);
     compactAlive(this.damageNumbers);
     compactAlive(this.particles);
 
@@ -403,6 +448,12 @@ export class GameEngine {
     if (this.elapsedSeconds >= this.stage.durationSeconds) {
       this.elapsedSeconds = this.stage.durationSeconds;
       this.finishGame(true);
+      return;
+    }
+
+    if (gainedLevels > 0) {
+      this.pendingLevelUps += gainedLevels;
+      this.tryOpenNextLevelUp();
       return;
     }
 
@@ -505,12 +556,41 @@ export class GameEngine {
       player: this.player,
       enemies: this.enemies,
       projectiles: this.projectiles,
+      xpGems: this.xpGems,
       damageNumbers: this.damageNumbers,
       particles: this.particles,
       specialWarnings: this.waveManager.getActiveWarnings(),
       elapsedSeconds: this.elapsedSeconds,
       tensionAuraColor: tensionRules?.auraColor ?? DEFAULT_TENSION_AURA_COLOR,
       mouseScreen: this.inputManager.getMouseScreenPosition(),
+    });
+  }
+
+  private tryOpenNextLevelUp(): void {
+    if (
+      this.isDestroyed ||
+      this.hasEnded ||
+      this.isLevelUpModalOpen ||
+      this.pendingLevelUps <= 0
+    ) {
+      return;
+    }
+
+    this.pendingLevelUps -= 1;
+    this.isLevelUpModalOpen = true;
+    this.isPaused = true;
+    this.inputManager.clearKeys();
+
+    const choices = this.progressionSystem.generateChoices(
+      this.weapons,
+      this.passives,
+    );
+    this.currentLevelUpChoices = choices;
+    this.emitHudSnapshot();
+
+    this.callbacks.onLevelUp?.({
+      level: this.player.level,
+      choices,
     });
   }
 
@@ -550,8 +630,14 @@ export class GameEngine {
     this.callbacks.onHudUpdate?.(this.getHudSnapshot());
   }
 
-  private readonly handleEnemyKilled = (): void => {
+  private readonly handleEnemyKilled = (enemy: EnemyEntity): void => {
     this.kills += 1;
+    this.progressionSystem.spawnXpGem(
+      this.xpGems,
+      enemy.x,
+      enemy.y,
+      enemy.xpValue,
+    );
   };
 
   private readonly handlePlayerDamaged = (
@@ -575,7 +661,7 @@ export class GameEngine {
   };
 
   private readonly handlePauseToggle = (): void => {
-    if (this.hasEnded) {
+    if (this.hasEnded || this.isLevelUpModalOpen) {
       return;
     }
     if (this.callbacks.onPauseToggle !== undefined) {

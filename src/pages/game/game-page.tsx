@@ -6,6 +6,7 @@ import {
 } from "@/features/characters/registry";
 import { GameCanvas } from "@/features/game/components/game-canvas";
 import { GameHud } from "@/features/game/components/game-hud";
+import { LevelUpModal } from "@/features/game/components/level-up-modal";
 import { PauseModal } from "@/features/game/components/pause-modal";
 import { SpecialWarningBanner } from "@/features/game/components/special-warning-banner";
 import { useGameEngine } from "@/features/game/hooks/use-game-engine";
@@ -40,14 +41,22 @@ export function GamePage({
     [onFinishGame],
   );
 
-  const { canvasRef, hudSnapshot, specialWarning, resume } = useGameEngine({
+  const {
+    canvasRef,
+    hudSnapshot,
+    specialWarning,
+    levelUpPayload,
+    selectLevelUpChoice,
+    resume,
+  } = useGameEngine({
     character,
     stage,
     options: save.options,
     callbacks,
   });
 
-  const isPaused = hudSnapshot?.isPaused ?? false;
+  const isLevelUpOpen = levelUpPayload !== null;
+  const isPauseModalOpen = (hudSnapshot?.isPaused ?? false) && !isLevelUpOpen;
 
   return (
     <section className={styles.stage} aria-label="인게임 전투 화면">
@@ -59,8 +68,13 @@ export function GamePage({
 
       <SpecialWarningBanner warning={specialWarning} />
 
+      <LevelUpModal
+        payload={levelUpPayload}
+        onSelectChoice={selectLevelUpChoice}
+      />
+
       <PauseModal
-        isOpen={isPaused}
+        isOpen={isPauseModalOpen}
         stageName={stage.name}
         characterName={character.name}
         elapsedSeconds={hudSnapshot?.elapsedSeconds ?? 0}
