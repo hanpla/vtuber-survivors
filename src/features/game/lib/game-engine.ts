@@ -9,12 +9,21 @@ import type { StageConfig } from "@/features/stages/types";
 
 import type {
   CameraState,
+  DamageNumberEntity,
+  EnemyEntity,
   GameEngineCallbacks,
   GameEngineConfig,
   HudSnapshot,
   InventorySlotSnapshot,
+  ParticleEntity,
   PlayerState,
+  ProjectileEntity,
 } from "../types";
+import {
+  CombatSystem,
+  computeEffectiveMoveSpeed,
+  findTensionRules,
+} from "./combat-system";
 import { InputManager } from "./input-manager";
 import { Renderer } from "./renderer";
 
@@ -24,10 +33,25 @@ const CAMERA_FOLLOW_SPEED = 10;
 const PLAYER_DEFAULT_RADIUS = 16;
 const DEFAULT_MAX_SPECIAL_GAUGE = 100;
 const DEFAULT_MAX_TENSION_STACKS = 20;
+const DEFAULT_TENSION_AURA_COLOR = "#F5B700";
 
 const computeRequiredXp = (level: number): number => {
   const step = Math.max(0, level - 1);
   return 30 + step * 25 + step * step * 4;
+};
+
+const compactAlive = <T extends { alive: boolean }>(items: T[]): void => {
+  let writeIndex = 0;
+  for (let readIndex = 0; readIndex < items.length; readIndex += 1) {
+    const item = items[readIndex];
+    if (item !== undefined && item.alive) {
+      if (writeIndex !== readIndex) {
+        items[writeIndex] = item;
+      }
+      writeIndex += 1;
+    }
+  }
+  items.length = writeIndex;
 };
 
 const createInitialPlayer = (character: CharacterConfig): PlayerState => {
@@ -120,12 +144,18 @@ export class GameEngine {
   private readonly callbacks: GameEngineCallbacks;
   private readonly renderer: Renderer;
   private readonly inputManager: InputManager;
+  private readonly combatSystem = new CombatSystem();
 
   private options: SaveOptions;
   private readonly player: PlayerState;
   private readonly camera: CameraState;
   private readonly weapons: InventorySlotSnapshot[];
   private readonly passives: InventorySlotSnapshot[];
+
+  private readonly enemies: EnemyEntity[] = [];
+  private readonly projectiles: ProjectileEntity[] = [];
+  private readonly damageNumbers: DamageNumberEntity[] = [];
+  private readonly particles: ParticleEntity[] = [];
 
   private elapsedSeconds = 0;
   private kills = 0;
@@ -295,6 +325,7 @@ export class GameEngine {
       this.rafId = null;
     }
 
+    this.combatSystem.reset();
     this.inputManager.destroy();
     this.renderer.destroy();
   }
@@ -323,6 +354,26 @@ export class GameEngine {
     this.updatePlayer(scaledDt);
     this.updateCamera(unscaledDt);
     this.updateAim();
+    this.updateEnemyTimers(scaledDt);
+
+    this.combatSystem.update({
+      dt: scaledDt,
+      player: this.player,
+      weapons: this.weapons,
+      passives: this.passives,
+      enemies: this.enemies,
+      projectiles: this.projectiles,
+      damageNumbers: this.damageNumbers,
+      particles: this.particles,
+      showDamageNumbers: this.options.showDamageNumbers,
+      onEnemyKilled: this.handleEnemyKilled,
+      onPlayerDamaged: this.handlePlayerDamaged,
+    });
+
+    compactAlive(this.enemies);
+    compactAlive(this.projectiles);
+    compactAlive(this.damageNumbers);
+    compactAlive(this.particles);
 
     this.hudAccumulator += unscaledDt;
     if (this.hudAccumulator >= HUD_EMIT_INTERVAL_SECONDS) {
@@ -333,8 +384,14 @@ export class GameEngine {
 
   private updatePlayer(dt: number): void {
     const move = this.inputManager.getMovementVector();
-    this.player.vx = move.x * this.player.moveSpeed;
-    this.player.vy = move.y * this.player.moveSpeed;
+    const tensionRules = findTensionRules(this.passives);
+    const effectiveMoveSpeed = computeEffectiveMoveSpeed(
+      this.player,
+      tensionRules,
+    );
+
+    this.player.vx = move.x * effectiveMoveSpeed;
+    this.player.vy = move.y * effectiveMoveSpeed;
 
     this.player.x += this.player.vx * dt;
     this.player.y += this.player.vy * dt;
@@ -356,6 +413,18 @@ export class GameEngine {
     }
 
     this.player.animTimer += dt;
+  }
+
+  private updateEnemyTimers(dt: number): void {
+    for (const enemy of this.enemies) {
+      if (!enemy.alive) {
+        continue;
+      }
+      if (enemy.hitFlashTimer > 0) {
+        enemy.hitFlashTimer = Math.max(0, enemy.hitFlashTimer - dt);
+      }
+      enemy.animTimer += dt;
+    }
   }
 
   private updateCamera(unscaledDt: number): void {
@@ -398,10 +467,17 @@ export class GameEngine {
   }
 
   private renderFrame(): void {
+    const tensionRules = findTensionRules(this.passives);
     this.renderer.render({
       stage: this.stage,
       camera: this.camera,
       player: this.player,
+      enemies: this.enemies,
+      projectiles: this.projectiles,
+      damageNumbers: this.damageNumbers,
+      particles: this.particles,
+      elapsedSeconds: this.elapsedSeconds,
+      tensionAuraColor: tensionRules?.auraColor ?? DEFAULT_TENSION_AURA_COLOR,
       mouseScreen: this.inputManager.getMouseScreenPosition(),
     });
   }
@@ -409,6 +485,19 @@ export class GameEngine {
   private emitHudSnapshot(): void {
     this.callbacks.onHudUpdate?.(this.getHudSnapshot());
   }
+
+  private readonly handleEnemyKilled = (): void => {
+    this.kills += 1;
+  };
+
+  private readonly handlePlayerDamaged = (
+    _damage: number,
+    shakeIntensity: number,
+    shakeDuration: number,
+  ): void => {
+    this.triggerScreenShake(shakeIntensity, shakeDuration);
+    this.emitHudSnapshot();
+  };
 
   private readonly handleSpecialTrigger = (): void => {
     // Full special barrage execution is implemented in T-11.

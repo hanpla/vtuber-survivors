@@ -2,7 +2,11 @@ import type { StageConfig } from "@/features/stages/types";
 
 import type {
   CameraState,
+  DamageNumberEntity,
+  EnemyEntity,
+  ParticleEntity,
   PlayerState,
+  ProjectileEntity,
   Vec2,
 } from "../types";
 import { EntityRenderer } from "./entity-renderer";
@@ -11,6 +15,12 @@ export type RenderSceneState = {
   stage: StageConfig;
   camera: CameraState;
   player: PlayerState;
+  enemies: readonly EnemyEntity[];
+  projectiles: readonly ProjectileEntity[];
+  damageNumbers: readonly DamageNumberEntity[];
+  particles: readonly ParticleEntity[];
+  elapsedSeconds: number;
+  tensionAuraColor: string;
   mouseScreen: Vec2;
 };
 
@@ -19,6 +29,8 @@ const TILE_ACCENT_ALPHA = 0.08;
 const AIM_INDICATOR_OFFSET = 32;
 const CROSSHAIR_GAP = 5;
 const CROSSHAIR_ARM = 7;
+const VIEWPORT_CULL_MARGIN = 64;
+const PIXEL_OUTLINE_COLOR = "#0D0F14";
 
 export class Renderer {
   private readonly canvas: HTMLCanvasElement;
@@ -38,7 +50,11 @@ export class Renderer {
     this.applyPixelPerfectContext();
   }
 
-  public resize(width: number, height: number, dpr = window.devicePixelRatio || 1): void {
+  public resize(
+    width: number,
+    height: number,
+    dpr = window.devicePixelRatio || 1,
+  ): void {
     const safeWidth = Math.max(1, Math.round(width));
     const safeHeight = Math.max(1, Math.round(height));
     const safeDpr = Math.max(1, Math.min(2, dpr));
@@ -65,7 +81,19 @@ export class Renderer {
   public render(scene: RenderSceneState): void {
     this.applyPixelPerfectContext();
 
-    const { camera, stage, player, mouseScreen } = scene;
+    const {
+      camera,
+      stage,
+      player,
+      enemies,
+      projectiles,
+      damageNumbers,
+      particles,
+      elapsedSeconds,
+      tensionAuraColor,
+      mouseScreen,
+    } = scene;
+
     const cameraLeft = Math.round(
       camera.x - camera.viewportWidth * 0.5 + camera.shakeOffsetX,
     );
@@ -83,6 +111,27 @@ export class Renderer {
 
     const playerScreenX = Math.round(player.x - cameraLeft);
     const playerScreenY = Math.round(player.y - cameraTop);
+
+    if (
+      player.maxTensionStacks > 0 &&
+      player.tensionStacks >= player.maxTensionStacks
+    ) {
+      this.renderTensionAura(
+        playerScreenX,
+        playerScreenY,
+        player.radius,
+        elapsedSeconds,
+        tensionAuraColor,
+      );
+    }
+
+    this.renderEnemies(
+      enemies,
+      cameraLeft,
+      cameraTop,
+      camera.viewportWidth,
+      camera.viewportHeight,
+    );
 
     this.renderEntityShadow(playerScreenX, playerScreenY, player.radius);
 
@@ -110,6 +159,16 @@ export class Renderer {
       player.visual.accentColor ?? "#F2B632",
     );
 
+    this.renderProjectiles(
+      projectiles,
+      cameraLeft,
+      cameraTop,
+      camera.viewportWidth,
+      camera.viewportHeight,
+    );
+
+    this.renderParticles(particles, cameraLeft, cameraTop);
+    this.renderDamageNumbers(damageNumbers, cameraLeft, cameraTop);
     this.renderCrosshair(mouseScreen.x, mouseScreen.y);
   }
 
@@ -148,6 +207,239 @@ export class Renderer {
         this.ctx.fillRect(screenX + 4, screenY + 4, 4, 4);
       }
     }
+  }
+
+  private renderTensionAura(
+    screenX: number,
+    screenY: number,
+    playerRadius: number,
+    elapsedSeconds: number,
+    auraColor: string,
+  ): void {
+    const pulse = Math.sin(elapsedSeconds * 7) * 3;
+    const outerRadius = Math.round(playerRadius + 15 + pulse);
+    const innerRadius = Math.round(playerRadius + 9 + pulse * 0.5);
+
+    this.ctx.save();
+    this.ctx.strokeStyle = auraColor;
+
+    this.ctx.globalAlpha = 0.22;
+    this.ctx.fillStyle = auraColor;
+    this.ctx.beginPath();
+    this.ctx.arc(screenX, screenY, outerRadius, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    this.ctx.globalAlpha = 0.72;
+    this.ctx.lineWidth = 2;
+    this.ctx.beginPath();
+    this.ctx.arc(screenX, screenY, outerRadius, 0, Math.PI * 2);
+    this.ctx.stroke();
+
+    this.ctx.globalAlpha = 0.45;
+    this.ctx.lineWidth = 1;
+    this.ctx.beginPath();
+    this.ctx.arc(screenX, screenY, innerRadius, 0, Math.PI * 2);
+    this.ctx.stroke();
+
+    this.ctx.restore();
+  }
+
+  private renderEnemies(
+    enemies: readonly EnemyEntity[],
+    cameraLeft: number,
+    cameraTop: number,
+    viewportWidth: number,
+    viewportHeight: number,
+  ): void {
+    for (const enemy of enemies) {
+      if (!enemy.alive) {
+        continue;
+      }
+
+      const screenX = Math.round(enemy.x - cameraLeft);
+      const screenY = Math.round(enemy.y - cameraTop);
+      if (
+        screenX < -VIEWPORT_CULL_MARGIN ||
+        screenX > viewportWidth + VIEWPORT_CULL_MARGIN ||
+        screenY < -VIEWPORT_CULL_MARGIN ||
+        screenY > viewportHeight + VIEWPORT_CULL_MARGIN
+      ) {
+        continue;
+      }
+
+      this.renderEntityShadow(screenX, screenY, enemy.radius);
+      this.entityRenderer.renderEntity(this.ctx, {
+        screenX,
+        screenY,
+        radius: enemy.radius,
+        visual: enemy.visual,
+        animState: enemy.animState,
+        facing: enemy.facing,
+        animTimer: enemy.animTimer,
+        isHitFlashing: enemy.hitFlashTimer > 0,
+      });
+    }
+  }
+
+  private renderProjectiles(
+    projectiles: readonly ProjectileEntity[],
+    cameraLeft: number,
+    cameraTop: number,
+    viewportWidth: number,
+    viewportHeight: number,
+  ): void {
+    for (const projectile of projectiles) {
+      if (!projectile.alive) {
+        continue;
+      }
+
+      const screenX = Math.round(projectile.x - cameraLeft);
+      const screenY = Math.round(projectile.y - cameraTop);
+      if (
+        screenX < -VIEWPORT_CULL_MARGIN ||
+        screenX > viewportWidth + VIEWPORT_CULL_MARGIN ||
+        screenY < -VIEWPORT_CULL_MARGIN ||
+        screenY > viewportHeight + VIEWPORT_CULL_MARGIN
+      ) {
+        continue;
+      }
+
+      if (projectile.kind === "boomerang") {
+        this.renderBoomerangTambourine(
+          screenX,
+          screenY,
+          projectile.radius,
+          projectile.rotation,
+          projectile.color,
+          projectile.accentColor,
+        );
+      } else {
+        this.ctx.save();
+        this.ctx.fillStyle = projectile.color;
+        this.ctx.strokeStyle = PIXEL_OUTLINE_COLOR;
+        this.ctx.lineWidth = 2;
+        this.ctx.beginPath();
+        this.ctx.arc(screenX, screenY, Math.round(projectile.radius), 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.stroke();
+        this.ctx.restore();
+      }
+    }
+  }
+
+  private renderBoomerangTambourine(
+    screenX: number,
+    screenY: number,
+    radius: number,
+    rotation: number,
+    color: string,
+    accentColor: string,
+  ): void {
+    const r = Math.max(8, Math.round(radius));
+    const innerR = Math.max(4, Math.round(r * 0.56));
+
+    this.ctx.save();
+    this.ctx.translate(screenX, screenY);
+    this.ctx.rotate(rotation);
+
+    // Outer tambourine wooden/gold frame
+    this.ctx.fillStyle = color;
+    this.ctx.strokeStyle = PIXEL_OUTLINE_COLOR;
+    this.ctx.lineWidth = 2;
+    this.ctx.beginPath();
+    this.ctx.arc(0, 0, r, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Inner drumhead
+    this.ctx.fillStyle = "#FFF3CC";
+    this.ctx.strokeStyle = accentColor;
+    this.ctx.lineWidth = 2;
+    this.ctx.beginPath();
+    this.ctx.arc(0, 0, innerR, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Four metallic jingles around the rim to accentuate spin
+    const jingleDist = Math.round((r + innerR) * 0.5);
+    this.ctx.fillStyle = "#F3F1EA";
+    this.ctx.strokeStyle = PIXEL_OUTLINE_COLOR;
+    this.ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i += 1) {
+      const angle = (Math.PI * 0.5) * i;
+      const jx = Math.round(Math.cos(angle) * jingleDist);
+      const jy = Math.round(Math.sin(angle) * jingleDist);
+      this.ctx.fillRect(jx - 2, jy - 2, 4, 4);
+      this.ctx.strokeRect(jx - 2, jy - 2, 4, 4);
+    }
+
+    this.ctx.restore();
+  }
+
+  private renderParticles(
+    particles: readonly ParticleEntity[],
+    cameraLeft: number,
+    cameraTop: number,
+  ): void {
+    if (particles.length === 0) {
+      return;
+    }
+
+    this.ctx.save();
+    for (const particle of particles) {
+      if (!particle.alive) {
+        continue;
+      }
+
+      const lifeRatio = Math.max(0, 1 - particle.age / Math.max(0.01, particle.maxAge));
+      const size = Math.max(2, Math.round(particle.size));
+      const x = Math.round(particle.x - cameraLeft - size * 0.5);
+      const y = Math.round(particle.y - cameraTop - size * 0.5);
+
+      this.ctx.globalAlpha = lifeRatio;
+      this.ctx.fillStyle = particle.color;
+      this.ctx.fillRect(x, y, size, size);
+    }
+    this.ctx.restore();
+  }
+
+  private renderDamageNumbers(
+    damageNumbers: readonly DamageNumberEntity[],
+    cameraLeft: number,
+    cameraTop: number,
+  ): void {
+    if (damageNumbers.length === 0) {
+      return;
+    }
+
+    this.ctx.save();
+    this.ctx.textAlign = "center";
+    this.ctx.textBaseline = "middle";
+
+    for (const item of damageNumbers) {
+      if (!item.alive) {
+        continue;
+      }
+
+      const progress = item.age / Math.max(0.01, item.maxAge);
+      const alpha = progress > 0.65 ? Math.max(0, (1 - progress) / 0.35) : 1;
+      const x = Math.round(item.x - cameraLeft);
+      const y = Math.round(item.y - cameraTop);
+      const label = item.isCrit ? `${item.value}!` : `${item.value}`;
+
+      this.ctx.globalAlpha = alpha;
+      this.ctx.font = item.isCrit
+        ? 'bold 18px "DungGeunMo", "Pretendard", monospace'
+        : 'bold 13px "DungGeunMo", "Pretendard", monospace';
+      this.ctx.lineWidth = 3;
+      this.ctx.strokeStyle = PIXEL_OUTLINE_COLOR;
+      this.ctx.strokeText(label, x, y);
+
+      this.ctx.fillStyle = item.isCrit ? "#FFD166" : "#F3F1EA";
+      this.ctx.fillText(label, x, y);
+    }
+
+    this.ctx.restore();
   }
 
   private renderEntityShadow(
@@ -212,7 +504,7 @@ export class Renderer {
 
     this.ctx.save();
     this.ctx.fillStyle = accentColor;
-    this.ctx.strokeStyle = "#0D0F14";
+    this.ctx.strokeStyle = PIXEL_OUTLINE_COLOR;
     this.ctx.lineWidth = 2;
     this.ctx.beginPath();
     this.ctx.moveTo(tipX, tipY);
@@ -231,14 +523,21 @@ export class Renderer {
     this.ctx.save();
 
     // Dark pixel outline for readability over any tile color
-    this.ctx.fillStyle = "#0D0F14";
-    // Horizontal arms outline
-    this.ctx.fillRect(x - CROSSHAIR_GAP - CROSSHAIR_ARM - 1, y - 2, CROSSHAIR_ARM + 2, 4);
+    this.ctx.fillStyle = PIXEL_OUTLINE_COLOR;
+    this.ctx.fillRect(
+      x - CROSSHAIR_GAP - CROSSHAIR_ARM - 1,
+      y - 2,
+      CROSSHAIR_ARM + 2,
+      4,
+    );
     this.ctx.fillRect(x + CROSSHAIR_GAP - 1, y - 2, CROSSHAIR_ARM + 2, 4);
-    // Vertical arms outline
-    this.ctx.fillRect(x - 2, y - CROSSHAIR_GAP - CROSSHAIR_ARM - 1, 4, CROSSHAIR_ARM + 2);
+    this.ctx.fillRect(
+      x - 2,
+      y - CROSSHAIR_GAP - CROSSHAIR_ARM - 1,
+      4,
+      CROSSHAIR_ARM + 2,
+    );
     this.ctx.fillRect(x - 2, y + CROSSHAIR_GAP - 1, 4, CROSSHAIR_ARM + 2);
-    // Center dot outline
     this.ctx.fillRect(x - 2, y - 2, 4, 4);
 
     // Bright pixel crosshair fill
