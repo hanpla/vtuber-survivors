@@ -6,18 +6,24 @@ import type { SaveOptions } from "@/features/save/types";
 import type { StageConfig } from "@/features/stages/types";
 
 import { GameEngine } from "../lib/game-engine";
-import type { GameEngineCallbacks, HudSnapshot } from "../types";
+import type {
+  GameEngineCallbacks,
+  HudSnapshot,
+  SpecialWarningPayload,
+} from "../types";
 
 export type UseGameEngineParams = {
   character: CharacterConfig;
   stage: StageConfig;
   options: SaveOptions;
+  isPauseBlocked?: boolean;
   callbacks?: Omit<GameEngineCallbacks, "onHudUpdate">;
 };
 
 export type UseGameEngineResult = {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   hudSnapshot: HudSnapshot | null;
+  specialWarning: SpecialWarningPayload | null;
   pause: () => void;
   resume: () => void;
   togglePause: () => void;
@@ -27,18 +33,27 @@ export const useGameEngine = ({
   character,
   stage,
   options,
+  isPauseBlocked = false,
   callbacks,
 }: UseGameEngineParams): UseGameEngineResult => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const callbacksRef = useRef(callbacks);
   const optionsRef = useRef(options);
+  const isPauseBlockedRef = useRef(isPauseBlocked);
+  const warningTimerRef = useRef<number | null>(null);
 
   const [hudSnapshot, setHudSnapshot] = useState<HudSnapshot | null>(null);
+  const [specialWarning, setSpecialWarning] =
+    useState<SpecialWarningPayload | null>(null);
 
   useEffect(() => {
     callbacksRef.current = callbacks;
   }, [callbacks]);
+
+  useEffect(() => {
+    isPauseBlockedRef.current = isPauseBlocked;
+  }, [isPauseBlocked]);
 
   useEffect(() => {
     optionsRef.current = options;
@@ -50,6 +65,13 @@ export const useGameEngine = ({
     if (canvas === null) {
       return;
     }
+
+    const clearWarningTimer = () => {
+      if (warningTimerRef.current !== null) {
+        window.clearTimeout(warningTimerRef.current);
+        warningTimerRef.current = null;
+      }
+    };
 
     const engine = new GameEngine({
       canvas,
@@ -64,15 +86,27 @@ export const useGameEngine = ({
           callbacksRef.current?.onLevelUp?.(payload);
         },
         onSpecialWarning: (payload) => {
+          clearWarningTimer();
+          setSpecialWarning(payload);
+          const durationMs = Math.max(200, Math.round(payload.durationSeconds * 1000));
+          warningTimerRef.current = window.setTimeout(() => {
+            setSpecialWarning(null);
+            warningTimerRef.current = null;
+          }, durationMs);
           callbacksRef.current?.onSpecialWarning?.(payload);
         },
         onSpecialCutIn: (payload) => {
           callbacksRef.current?.onSpecialCutIn?.(payload);
         },
         onGameEnd: (result) => {
+          clearWarningTimer();
+          setSpecialWarning(null);
           callbacksRef.current?.onGameEnd?.(result);
         },
         onPauseToggle: () => {
+          if (isPauseBlockedRef.current) {
+            return;
+          }
           if (callbacksRef.current?.onPauseToggle !== undefined) {
             callbacksRef.current.onPauseToggle();
           } else {
@@ -105,6 +139,7 @@ export const useGameEngine = ({
     window.addEventListener("resize", syncCanvasSize);
 
     return () => {
+      clearWarningTimer();
       window.removeEventListener("resize", syncCanvasSize);
       resizeObserver?.disconnect();
       engine.destroy();
@@ -121,12 +156,16 @@ export const useGameEngine = ({
   }, []);
 
   const togglePause = useCallback(() => {
+    if (isPauseBlockedRef.current) {
+      return;
+    }
     engineRef.current?.togglePause();
   }, []);
 
   return {
     canvasRef,
     hudSnapshot,
+    specialWarning,
     pause,
     resume,
     togglePause,
