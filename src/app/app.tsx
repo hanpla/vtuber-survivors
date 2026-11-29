@@ -2,12 +2,12 @@ import { useState } from "react";
 
 import { getDefaultCharacter } from "@/features/characters/registry";
 import { getDefaultStage } from "@/features/stages/registry";
-import { CharacterSelectPage } from "@/pages/character-select-page";
-import { GamePage } from "@/pages/game-page";
-import { LobbyPage } from "@/pages/lobby-page";
-import { OptionsPage } from "@/pages/options-page";
-import { ResultPage } from "@/pages/result-page";
-import { StageSelectPage } from "@/pages/stage-select-page";
+import { CharacterSelectPage } from "@/pages/character-select/character-select-page";
+import { GamePage } from "@/pages/game/game-page";
+import { LobbyPage } from "@/pages/lobby/lobby-page";
+import { OptionsPage } from "@/pages/options/options-page";
+import { ResultPage } from "@/pages/result/result-page";
+import { StageSelectPage } from "@/pages/stage-select/stage-select-page";
 
 const APP_SCREEN = {
   LOBBY: "lobby",
