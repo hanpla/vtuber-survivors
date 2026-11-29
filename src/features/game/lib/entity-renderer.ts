@@ -5,6 +5,8 @@ import type {
   FacingDirection,
   RenderableEntityVisual,
 } from "../types";
+import { drawDiamond, PIXEL_OUTLINE_COLOR } from "./rendering/canvas-helpers";
+import { SpriteCache } from "./rendering/sprite-cache";
 
 export type RenderEntityParams = {
   screenX: number;
@@ -18,7 +20,6 @@ export type RenderEntityParams = {
   alpha?: number;
 };
 
-const PIXEL_OUTLINE_COLOR = "#0D0F14";
 const HIT_FLASH_COLOR = "#FFFFFF";
 
 const resolveSpriteTrackKey = (
@@ -31,7 +32,9 @@ const resolveSpriteTrackKey = (
 };
 
 export class EntityRenderer {
-  private readonly spriteCache = new Map<string, HTMLImageElement>();
+  private readonly spriteCache = new SpriteCache();
+  private hitFlashCanvas: HTMLCanvasElement | null = null;
+  private hitFlashCtx: CanvasRenderingContext2D | null = null;
 
   public renderEntity(
     ctx: CanvasRenderingContext2D,
@@ -47,8 +50,8 @@ export class EntityRenderer {
       ctx.globalAlpha = Math.max(0, alpha);
     }
 
-    const renderedSprite = this.tryRenderSprite(ctx, drawX, drawY, params);
-    if (!renderedSprite) {
+    const hasRenderedSprite = this.tryRenderSprite(ctx, drawX, drawY, params);
+    if (!hasRenderedSprite) {
       this.renderPlaceholder(ctx, drawX, drawY, radius, params);
     }
 
@@ -57,18 +60,38 @@ export class EntityRenderer {
 
   public clearCache(): void {
     this.spriteCache.clear();
+    this.hitFlashCanvas = null;
+    this.hitFlashCtx = null;
   }
 
-  private getOrLoadImage(url: string): HTMLImageElement {
-    const cached = this.spriteCache.get(url);
-    if (cached !== undefined) {
-      return cached;
+  private getHitFlashContext(
+    width: number,
+    height: number,
+  ): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
+    if (typeof document === "undefined") {
+      return null;
     }
 
-    const image = new Image();
-    image.src = url;
-    this.spriteCache.set(url, image);
-    return image;
+    if (this.hitFlashCanvas === null || this.hitFlashCtx === null) {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      if (ctx === null) {
+        return null;
+      }
+      this.hitFlashCanvas = canvas;
+      this.hitFlashCtx = ctx;
+    }
+
+    if (
+      this.hitFlashCanvas.width !== width ||
+      this.hitFlashCanvas.height !== height
+    ) {
+      this.hitFlashCanvas.width = width;
+      this.hitFlashCanvas.height = height;
+    }
+
+    this.hitFlashCtx.imageSmoothingEnabled = false;
+    return { canvas: this.hitFlashCanvas, ctx: this.hitFlashCtx };
   }
 
   private tryRenderSprite(
@@ -82,8 +105,8 @@ export class EntityRenderer {
       return false;
     }
 
-    const image = this.getOrLoadImage(spriteConfig.sheetUrl);
-    if (!image.complete || image.naturalWidth === 0) {
+    const image = this.spriteCache.getReadyImage(spriteConfig.sheetUrl);
+    if (image === null) {
       return false;
     }
 
@@ -101,25 +124,70 @@ export class EntityRenderer {
     const destHeight = Math.round(
       spriteConfig.frameHeight * spriteConfig.scale,
     );
-    const halfWidth = Math.round(destWidth * 0.5);
-    const halfHeight = Math.round(destHeight * 0.5);
+    const anchorX = spriteConfig.anchorX ?? 0.5;
+    const anchorY = spriteConfig.anchorY ?? 0.5;
+    const offsetX = Math.round(spriteConfig.offsetX ?? 0);
+    const offsetY = Math.round(spriteConfig.offsetY ?? 0);
+    const destX = -Math.round(destWidth * anchorX) + offsetX;
+    const destY = -Math.round(destHeight * anchorY) + offsetY;
 
     ctx.save();
     ctx.translate(drawX, drawY);
     if (params.facing === "left") {
       ctx.scale(-1, 1);
     }
-    ctx.drawImage(
-      image,
-      sx,
-      sy,
-      spriteConfig.frameWidth,
-      spriteConfig.frameHeight,
-      -halfWidth,
-      -halfHeight,
-      destWidth,
-      destHeight,
-    );
+
+    const hitFlashTarget = params.isHitFlashing
+      ? this.getHitFlashContext(
+          spriteConfig.frameWidth,
+          spriteConfig.frameHeight,
+        )
+      : null;
+
+    if (hitFlashTarget !== null) {
+      const { canvas: flashCanvas, ctx: flashCtx } = hitFlashTarget;
+      flashCtx.globalCompositeOperation = "source-over";
+      flashCtx.clearRect(0, 0, spriteConfig.frameWidth, spriteConfig.frameHeight);
+      flashCtx.drawImage(
+        image,
+        sx,
+        sy,
+        spriteConfig.frameWidth,
+        spriteConfig.frameHeight,
+        0,
+        0,
+        spriteConfig.frameWidth,
+        spriteConfig.frameHeight,
+      );
+      flashCtx.globalCompositeOperation = "source-atop";
+      flashCtx.fillStyle = HIT_FLASH_COLOR;
+      flashCtx.fillRect(0, 0, spriteConfig.frameWidth, spriteConfig.frameHeight);
+
+      ctx.drawImage(
+        flashCanvas,
+        0,
+        0,
+        spriteConfig.frameWidth,
+        spriteConfig.frameHeight,
+        destX,
+        destY,
+        destWidth,
+        destHeight,
+      );
+    } else {
+      ctx.drawImage(
+        image,
+        sx,
+        sy,
+        spriteConfig.frameWidth,
+        spriteConfig.frameHeight,
+        destX,
+        destY,
+        destWidth,
+        destHeight,
+      );
+    }
+
     ctx.restore();
 
     return true;
@@ -163,14 +231,7 @@ export class EntityRenderer {
         break;
       }
       case "diamond": {
-        ctx.beginPath();
-        ctx.moveTo(drawX, centerY - radius);
-        ctx.lineTo(drawX + radius, centerY);
-        ctx.lineTo(drawX, centerY + radius);
-        ctx.lineTo(drawX - radius, centerY);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        drawDiamond(ctx, drawX, centerY, radius);
         break;
       }
       case "triangle": {
@@ -203,7 +264,10 @@ export class EntityRenderer {
 
     // Accent & facing indicator for characters with an accentColor
     if (!params.isHitFlashing && params.visual.accentColor !== undefined) {
-      const eyeOffsetX = params.facing === "right" ? Math.round(radius * 0.3) : -Math.round(radius * 0.3);
+      const eyeOffsetX =
+        params.facing === "right"
+          ? Math.round(radius * 0.3)
+          : -Math.round(radius * 0.3);
       const eyeOffsetY = -Math.round(radius * 0.15);
 
       ctx.fillStyle = params.visual.accentColor;

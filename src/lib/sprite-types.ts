@@ -12,5 +12,9 @@ export type SpriteAnimationConfig = {
   frameWidth: number;
   frameHeight: number;
   scale: number;
+  anchorX?: number;
+  anchorY?: number;
+  offsetX?: number;
+  offsetY?: number;
   animations: Record<SpriteAnimationKey, SpriteAnimationTrack>;
 };
