@@ -10,6 +10,7 @@ import type {
   GameEngineCallbacks,
   HudSnapshot,
   LevelUpChoicePayload,
+  SpecialCutInPayload,
   SpecialWarningPayload,
 } from "../types";
 
@@ -25,6 +26,7 @@ export type UseGameEngineResult = {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   hudSnapshot: HudSnapshot | null;
   specialWarning: SpecialWarningPayload | null;
+  specialCutIn: SpecialCutInPayload | null;
   levelUpPayload: LevelUpChoicePayload | null;
   selectLevelUpChoice: (choiceId: string) => void;
   pause: () => void;
@@ -45,10 +47,14 @@ export const useGameEngine = ({
   const optionsRef = useRef(options);
   const isPauseBlockedRef = useRef(isPauseBlocked);
   const warningTimerRef = useRef<number | null>(null);
+  const cutInTimerRef = useRef<number | null>(null);
 
   const [hudSnapshot, setHudSnapshot] = useState<HudSnapshot | null>(null);
   const [specialWarning, setSpecialWarning] =
     useState<SpecialWarningPayload | null>(null);
+  const [specialCutIn, setSpecialCutIn] = useState<SpecialCutInPayload | null>(
+    null,
+  );
   const [levelUpPayload, setLevelUpPayload] =
     useState<LevelUpChoicePayload | null>(null);
 
@@ -78,6 +84,13 @@ export const useGameEngine = ({
       }
     };
 
+    const clearCutInTimer = () => {
+      if (cutInTimerRef.current !== null) {
+        window.clearTimeout(cutInTimerRef.current);
+        cutInTimerRef.current = null;
+      }
+    };
+
     const engine = new GameEngine({
       canvas,
       character,
@@ -102,11 +115,23 @@ export const useGameEngine = ({
           callbacksRef.current?.onSpecialWarning?.(payload);
         },
         onSpecialCutIn: (payload) => {
+          clearCutInTimer();
+          setSpecialCutIn(payload);
+          const durationMs = Math.max(
+            850,
+            Math.round(payload.durationSeconds * 1000) + 450,
+          );
+          cutInTimerRef.current = window.setTimeout(() => {
+            setSpecialCutIn(null);
+            cutInTimerRef.current = null;
+          }, durationMs);
           callbacksRef.current?.onSpecialCutIn?.(payload);
         },
         onGameEnd: (result) => {
           clearWarningTimer();
+          clearCutInTimer();
           setSpecialWarning(null);
+          setSpecialCutIn(null);
           setLevelUpPayload(null);
           callbacksRef.current?.onGameEnd?.(result);
         },
@@ -147,6 +172,7 @@ export const useGameEngine = ({
 
     return () => {
       clearWarningTimer();
+      clearCutInTimer();
       window.removeEventListener("resize", syncCanvasSize);
       resizeObserver?.disconnect();
       engine.destroy();
@@ -178,6 +204,7 @@ export const useGameEngine = ({
     canvasRef,
     hudSnapshot,
     specialWarning,
+    specialCutIn,
     levelUpPayload,
     selectLevelUpChoice,
     pause,

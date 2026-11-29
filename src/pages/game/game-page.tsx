@@ -8,6 +8,7 @@ import { GameCanvas } from "@/features/game/components/game-canvas";
 import { GameHud } from "@/features/game/components/game-hud";
 import { LevelUpModal } from "@/features/game/components/level-up-modal";
 import { PauseModal } from "@/features/game/components/pause-modal";
+import { SpecialCutIn } from "@/features/game/components/special-cut-in";
 import { SpecialWarningBanner } from "@/features/game/components/special-warning-banner";
 import { useGameEngine } from "@/features/game/hooks/use-game-engine";
 import { useSaveStore } from "@/features/save/store";
@@ -45,6 +46,7 @@ export function GamePage({
     canvasRef,
     hudSnapshot,
     specialWarning,
+    specialCutIn,
     levelUpPayload,
     selectLevelUpChoice,
     resume,
@@ -67,6 +69,8 @@ export function GamePage({
       ) : null}
 
       <SpecialWarningBanner warning={specialWarning} />
+
+      <SpecialCutIn cutIn={specialCutIn} characterVisual={character.visual} />
 
       <LevelUpModal
         payload={levelUpPayload}
