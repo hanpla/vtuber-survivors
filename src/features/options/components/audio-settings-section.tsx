@@ -5,7 +5,7 @@ import { PixelPanel } from "@/components/common/pixel-panel";
 import { PixelSlider } from "@/components/common/pixel-slider";
 import type { SaveOptions } from "@/features/save/types";
 
-import styles from "./options-view.module.css";
+import styles from "./audio-settings-section.module.css";
 
 export type AudioSettingsSectionProps = {
   masterVolume: number;

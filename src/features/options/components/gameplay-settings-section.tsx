@@ -1,7 +1,7 @@
 import { PixelPanel } from "@/components/common/pixel-panel";
 import type { SaveOptions } from "@/features/save/types";
 
-import styles from "./options-view.module.css";
+import styles from "./gameplay-settings-section.module.css";
 
 export type GameplaySettingsSectionProps = {
   showDamageNumbers: boolean;

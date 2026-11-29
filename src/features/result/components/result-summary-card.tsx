@@ -64,7 +64,7 @@ export function ResultSummaryCard({
           <div className={styles.statHeader}>
             <span className={styles.statLabel}>도달 레벨</span>
           </div>
-          <span className={styles.statValue}>LV. {result.level}</span>
+          <span className={styles.statValue}>LV.{result.level}</span>
         </div>
 
         <div className={styles.statCard}>

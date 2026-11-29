@@ -1,6 +1,6 @@
 import { PixelPanel } from "@/components/common/pixel-panel";
 
-import styles from "./options-view.module.css";
+import styles from "./controls-guide-section.module.css";
 
 type ControlGuideRow = {
   keys: string;

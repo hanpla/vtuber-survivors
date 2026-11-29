@@ -81,7 +81,9 @@ export function StageCard({
         <div className={styles.metaItem}>
           <dt className={styles.metaLabel}>최고 처치 수</dt>
           <dd className={styles.metaValue}>
-            {hasBestRecord ? `${record.bestKills} KILL` : "0 KILL"}
+            {hasBestRecord
+              ? `${record.bestKills.toLocaleString()} KILL`
+              : "0 KILL"}
           </dd>
         </div>
       </dl>

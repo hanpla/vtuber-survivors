@@ -3,7 +3,7 @@ import type { ChangeEvent, RefObject } from "react";
 import { PixelButton } from "@/components/common/pixel-button";
 import { PixelPanel } from "@/components/common/pixel-panel";
 
-import styles from "./options-view.module.css";
+import styles from "./save-management-section.module.css";
 
 export type SaveManagementSectionProps = {
   fileInputRef: RefObject<HTMLInputElement | null>;
