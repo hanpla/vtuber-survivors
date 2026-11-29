@@ -2,6 +2,7 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { PixelButton } from "@/components/common/pixel-button";
 import { PixelPanel } from "@/components/common/pixel-panel";
 import { ToastBanner } from "@/components/common/toast-banner";
+import { ScreenHeader } from "@/components/layout/screen-header";
 import { useSaveStore } from "@/features/save/store";
 
 import { useSaveFileActions } from "../hooks/use-save-file-actions";
@@ -35,15 +36,17 @@ export function OptionsView({ onBack }: OptionsViewProps) {
 
   return (
     <section className="screen-container">
-      <PixelPanel
-        tone="elevated"
+      <ScreenHeader
         title="옵션"
-        headerAction={
+        subtitle="사운드, 게임플레이 설정 및 로컬 세이브 데이터를 관리합니다."
+        action={
           <PixelButton variant="secondary" onClick={onBack}>
             뒤로가기
           </PixelButton>
         }
-      >
+      />
+
+      <PixelPanel tone="elevated">
         <div className={styles.grid}>
           <AudioSettingsSection
             masterVolume={save.options.masterVolume}
