@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { CharacterAvatar } from "@/features/characters/components/character-avatar";
 import type { CharacterVisualConfig } from "@/features/characters/types";
 
@@ -9,14 +11,29 @@ export type SpecialCutInProps = {
   characterVisual: CharacterVisualConfig;
 };
 
+type CutInThemeStyle = CSSProperties & {
+  "--cutin-duration": string;
+  "--cutin-primary": string;
+  "--cutin-accent": string;
+};
+
 export function SpecialCutIn({ cutIn, characterVisual }: SpecialCutInProps) {
   if (cutIn === null) {
     return null;
   }
 
+  const durationMs = Math.max(100, Math.round(cutIn.durationSeconds * 1000));
+  const themeStyle: CutInThemeStyle = {
+    "--cutin-duration": `${durationMs}ms`,
+    "--cutin-primary": characterVisual.placeholderColor,
+    "--cutin-accent":
+      characterVisual.accentColor ?? characterVisual.placeholderColor,
+  };
+
   return (
     <div
       className={styles.overlay}
+      style={themeStyle}
       role="status"
       aria-live="assertive"
       aria-atomic="true"
@@ -36,7 +53,9 @@ export function SpecialCutIn({ cutIn, characterVisual }: SpecialCutInProps) {
           <div className={styles.textBlock}>
             <div className={styles.badgeRow}>
               <span className={styles.specialTag}>SPECIAL LIVE</span>
-              <span className={styles.characterName}>{cutIn.characterName}</span>
+              <span className={styles.characterName}>
+                {cutIn.characterName}
+              </span>
             </div>
             <p className={styles.cutInTitle}>{cutIn.cutInText}</p>
           </div>

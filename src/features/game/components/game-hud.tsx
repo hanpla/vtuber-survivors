@@ -1,6 +1,7 @@
 import { formatTimer } from "@/lib/utils";
 
 import type { HudSnapshot } from "../types";
+import { HudBottomDock } from "./hud-bottom-dock";
 import { InventorySlotBar } from "./inventory-slot-bar";
 import styles from "./game-hud.module.css";
 
@@ -19,20 +20,7 @@ const clampPercent = (current: number, max: number): number => {
 export function GameHud({ snapshot, stageName }: GameHudProps) {
   const xpPercent = clampPercent(snapshot.xp, snapshot.requiredXp);
   const hpPercent = clampPercent(snapshot.hp, snapshot.maxHp);
-  const specialPercent = clampPercent(
-    snapshot.specialGauge,
-    snapshot.maxSpecialGauge,
-  );
-  const specialPercentInt = Math.floor(specialPercent);
-  const tensionPercent = clampPercent(
-    snapshot.tensionStacks,
-    snapshot.maxTensionStacks,
-  );
-
   const isLowHp = hpPercent <= 30;
-  const isTensionMax =
-    snapshot.maxTensionStacks > 0 &&
-    snapshot.tensionStacks >= snapshot.maxTensionStacks;
 
   const elapsedLabel = formatTimer(snapshot.elapsedSeconds);
   const durationLabel = formatTimer(snapshot.durationSeconds);
@@ -59,7 +47,7 @@ export function GameHud({ snapshot, stageName }: GameHudProps) {
         {/* Top-left: Level, HP, Inventory slots */}
         <section className={styles.topLeft} aria-label="플레이어 상태">
           <div className={styles.vitalRow}>
-            <div className={styles.levelBadge}>LV. {snapshot.level}</div>
+            <div className={styles.levelBadge}>LV.{snapshot.level}</div>
 
             <div
               className={`${styles.hpBarTrack} ${isLowHp ? styles.hpBarLow : ""}`}
@@ -95,7 +83,9 @@ export function GameHud({ snapshot, stageName }: GameHudProps) {
           </div>
           <div className={styles.killBadge}>
             <span className={styles.killLabel}>KILLS</span>
-            <span className={styles.killValue}>{snapshot.kills}</span>
+            <span className={styles.killValue}>
+              {snapshot.kills.toLocaleString()}
+            </span>
           </div>
         </section>
 
@@ -106,65 +96,14 @@ export function GameHud({ snapshot, stageName }: GameHudProps) {
       </div>
 
       {/* Bottom HUD: Tension Up & Special Gauge */}
-      <div className={styles.bottomDock}>
-        {snapshot.maxTensionStacks > 0 ? (
-          <section
-            className={`${styles.tensionPanel} ${isTensionMax ? styles.tensionMax : ""}`}
-            aria-label="텐션 업 버프"
-          >
-            <div className={styles.gaugeHeader}>
-              <span className={styles.gaugeTitle}>텐션 업</span>
-              <span className={styles.gaugeValue}>
-                {isTensionMax
-                  ? `MAX (${snapshot.tensionStacks}/${snapshot.maxTensionStacks})`
-                  : `${snapshot.tensionStacks} / ${snapshot.maxTensionStacks}`}
-              </span>
-            </div>
-            <div className={styles.tensionTrack}>
-              <div
-                className={styles.tensionFill}
-                style={{ width: `${tensionPercent}%` }}
-              />
-            </div>
-          </section>
-        ) : null}
-
-        <section
-          className={`${styles.specialPanel} ${
-            snapshot.isSpecialReady ? styles.specialReady : ""
-          } ${snapshot.isSpecialActive ? styles.specialActive : ""}`}
-          aria-label="필살기 게이지"
-        >
-          <div className={styles.gaugeHeader}>
-            <span className={styles.gaugeTitle}>SPECIAL</span>
-            <span className={styles.gaugeValue}>
-              {snapshot.isSpecialActive
-                ? "ACTIVE!"
-                : `${specialPercentInt}%`}
-            </span>
-          </div>
-
-          <div
-            className={styles.specialTrack}
-            role="progressbar"
-            aria-label="필살기 게이지"
-            aria-valuenow={specialPercentInt}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <div
-              className={styles.specialFill}
-              style={{ width: `${specialPercent}%` }}
-            />
-          </div>
-
-          {snapshot.isSpecialReady && !snapshot.isSpecialActive ? (
-            <div className={styles.specialKeyHint}>
-              [SPACE] / 우클릭 발동!
-            </div>
-          ) : null}
-        </section>
-      </div>
+      <HudBottomDock
+        tensionStacks={snapshot.tensionStacks}
+        maxTensionStacks={snapshot.maxTensionStacks}
+        specialGauge={snapshot.specialGauge}
+        maxSpecialGauge={snapshot.maxSpecialGauge}
+        isSpecialReady={snapshot.isSpecialReady}
+        isSpecialActive={snapshot.isSpecialActive}
+      />
     </div>
   );
 }
