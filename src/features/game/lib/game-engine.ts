@@ -18,6 +18,7 @@ import type {
   ParticleEntity,
   PlayerState,
   ProjectileEntity,
+  RunResult,
 } from "../types";
 import {
   CombatSystem,
@@ -26,6 +27,7 @@ import {
 } from "./combat-system";
 import { InputManager } from "./input-manager";
 import { Renderer } from "./renderer";
+import { WaveManager } from "./wave-manager";
 
 const MAX_DT_SECONDS = 0.05;
 const HUD_EMIT_INTERVAL_SECONDS = 0.1;
@@ -145,6 +147,7 @@ export class GameEngine {
   private readonly renderer: Renderer;
   private readonly inputManager: InputManager;
   private readonly combatSystem = new CombatSystem();
+  private readonly waveManager: WaveManager;
 
   private options: SaveOptions;
   private readonly player: PlayerState;
@@ -163,6 +166,7 @@ export class GameEngine {
   private isSpecialActive = false;
   private isRunning = false;
   private isPaused = false;
+  private hasEnded = false;
   private isDestroyed = false;
 
   private rafId: number | null = null;
@@ -179,6 +183,7 @@ export class GameEngine {
       onSpecialTrigger: this.handleSpecialTrigger,
       onPauseToggle: this.handlePauseToggle,
     });
+    this.waveManager = new WaveManager(config.stage);
 
     this.player = createInitialPlayer(config.character);
     this.weapons = createInitialWeapons(config.character);
@@ -207,7 +212,7 @@ export class GameEngine {
   }
 
   public start(): void {
-    if (this.isDestroyed || this.isRunning) {
+    if (this.isDestroyed || this.isRunning || this.hasEnded) {
       return;
     }
 
@@ -220,7 +225,7 @@ export class GameEngine {
   }
 
   public pause(): void {
-    if (this.isDestroyed || this.isPaused) {
+    if (this.isDestroyed || this.isPaused || this.hasEnded) {
       return;
     }
 
@@ -230,7 +235,7 @@ export class GameEngine {
   }
 
   public resume(): void {
-    if (this.isDestroyed || !this.isPaused) {
+    if (this.isDestroyed || !this.isPaused || this.hasEnded) {
       return;
     }
 
@@ -326,6 +331,7 @@ export class GameEngine {
     }
 
     this.combatSystem.reset();
+    this.waveManager.reset();
     this.inputManager.destroy();
     this.renderer.destroy();
   }
@@ -344,6 +350,10 @@ export class GameEngine {
       this.update(clampedDt, scaledDt);
     }
 
+    if (this.isDestroyed || !this.isRunning) {
+      return;
+    }
+
     this.renderFrame();
     this.rafId = window.requestAnimationFrame(this.loop);
   };
@@ -354,6 +364,16 @@ export class GameEngine {
     this.updatePlayer(scaledDt);
     this.updateCamera(unscaledDt);
     this.updateAim();
+
+    this.waveManager.update({
+      dt: scaledDt,
+      elapsedSeconds: this.elapsedSeconds,
+      player: this.player,
+      camera: this.camera,
+      enemies: this.enemies,
+      onSpecialWarning: this.callbacks.onSpecialWarning,
+    });
+
     this.updateEnemyTimers(scaledDt);
 
     this.combatSystem.update({
@@ -374,6 +394,17 @@ export class GameEngine {
     compactAlive(this.projectiles);
     compactAlive(this.damageNumbers);
     compactAlive(this.particles);
+
+    if (this.player.hp <= 0) {
+      this.finishGame(false);
+      return;
+    }
+
+    if (this.elapsedSeconds >= this.stage.durationSeconds) {
+      this.elapsedSeconds = this.stage.durationSeconds;
+      this.finishGame(true);
+      return;
+    }
 
     this.hudAccumulator += unscaledDt;
     if (this.hudAccumulator >= HUD_EMIT_INTERVAL_SECONDS) {
@@ -476,10 +507,43 @@ export class GameEngine {
       projectiles: this.projectiles,
       damageNumbers: this.damageNumbers,
       particles: this.particles,
+      specialWarnings: this.waveManager.getActiveWarnings(),
       elapsedSeconds: this.elapsedSeconds,
       tensionAuraColor: tensionRules?.auraColor ?? DEFAULT_TENSION_AURA_COLOR,
       mouseScreen: this.inputManager.getMouseScreenPosition(),
     });
+  }
+
+  private finishGame(cleared: boolean): void {
+    if (this.hasEnded) {
+      return;
+    }
+
+    this.hasEnded = true;
+    this.isRunning = false;
+    this.inputManager.clearKeys();
+
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+
+    this.emitHudSnapshot();
+    this.renderFrame();
+
+    const result: RunResult = {
+      stageId: this.stage.id,
+      characterId: this.player.characterId,
+      cleared,
+      survivalSeconds: Math.min(this.elapsedSeconds, this.stage.durationSeconds),
+      kills: this.kills,
+      level: this.player.level,
+      specialUses: this.player.specialUses,
+      weapons: this.weapons.map((slot) => ({ ...slot })),
+      passives: this.passives.map((slot) => ({ ...slot })),
+    };
+
+    this.callbacks.onGameEnd?.(result);
   }
 
   private emitHudSnapshot(): void {
@@ -501,12 +565,19 @@ export class GameEngine {
 
   private readonly handleSpecialTrigger = (): void => {
     // Full special barrage execution is implemented in T-11.
-    if (this.isPaused || this.player.specialGauge < this.player.maxSpecialGauge) {
+    if (
+      this.hasEnded ||
+      this.isPaused ||
+      this.player.specialGauge < this.player.maxSpecialGauge
+    ) {
       return;
     }
   };
 
   private readonly handlePauseToggle = (): void => {
+    if (this.hasEnded) {
+      return;
+    }
     if (this.callbacks.onPauseToggle !== undefined) {
       this.callbacks.onPauseToggle();
       return;

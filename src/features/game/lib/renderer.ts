@@ -1,12 +1,14 @@
 import type { StageConfig } from "@/features/stages/types";
 
 import type {
+  ActiveSpecialWarning,
   CameraState,
   DamageNumberEntity,
   EnemyEntity,
   ParticleEntity,
   PlayerState,
   ProjectileEntity,
+  ResolvedLineRushDirection,
   Vec2,
 } from "../types";
 import { EntityRenderer } from "./entity-renderer";
@@ -19,6 +21,7 @@ export type RenderSceneState = {
   projectiles: readonly ProjectileEntity[];
   damageNumbers: readonly DamageNumberEntity[];
   particles: readonly ParticleEntity[];
+  specialWarnings: readonly ActiveSpecialWarning[];
   elapsedSeconds: number;
   tensionAuraColor: string;
   mouseScreen: Vec2;
@@ -89,6 +92,7 @@ export class Renderer {
       projectiles,
       damageNumbers,
       particles,
+      specialWarnings,
       elapsedSeconds,
       tensionAuraColor,
       mouseScreen,
@@ -111,6 +115,17 @@ export class Renderer {
 
     const playerScreenX = Math.round(player.x - cameraLeft);
     const playerScreenY = Math.round(player.y - cameraTop);
+
+    if (specialWarnings.length > 0) {
+      this.renderSpecialWarnings(
+        specialWarnings,
+        camera.viewportWidth,
+        camera.viewportHeight,
+        playerScreenX,
+        playerScreenY,
+        elapsedSeconds,
+      );
+    }
 
     if (
       player.maxTensionStacks > 0 &&
@@ -207,6 +222,186 @@ export class Renderer {
         this.ctx.fillRect(screenX + 4, screenY + 4, 4, 4);
       }
     }
+  }
+
+  private renderSpecialWarnings(
+    warnings: readonly ActiveSpecialWarning[],
+    viewportWidth: number,
+    viewportHeight: number,
+    playerScreenX: number,
+    playerScreenY: number,
+    elapsedSeconds: number,
+  ): void {
+    const pulse = 0.35 + 0.65 * Math.abs(Math.sin(elapsedSeconds * 10));
+
+    for (const warning of warnings) {
+      if (warning.pattern === "line_rush") {
+        this.renderLineRushWarning(
+          warning.direction ?? "left_to_right",
+          viewportWidth,
+          viewportHeight,
+          pulse,
+        );
+      } else {
+        this.renderCircleSiegeWarning(
+          playerScreenX,
+          playerScreenY,
+          warning.radius ?? 380,
+          pulse,
+        );
+      }
+    }
+  }
+
+  private renderLineRushWarning(
+    direction: ResolvedLineRushDirection,
+    viewportWidth: number,
+    viewportHeight: number,
+    pulse: number,
+  ): void {
+    const lineCount = 5;
+    const edgeBandThickness = 36;
+    const arrowSize = 12;
+
+    this.ctx.save();
+
+    if (direction === "left_to_right" || direction === "right_to_left") {
+      const isLeft = direction === "left_to_right";
+      const bandTop = Math.round(viewportHeight * 0.1);
+      const bandHeight = Math.round(viewportHeight * 0.8);
+      const edgeX = isLeft ? 0 : viewportWidth - edgeBandThickness;
+
+      // Danger edge highlight strip
+      this.ctx.fillStyle = "#FF595E";
+      this.ctx.globalAlpha = 0.22 * pulse;
+      this.ctx.fillRect(edgeX, bandTop, edgeBandThickness, bandHeight);
+
+      // Dashed horizontal rush guide lines across the screen
+      this.ctx.strokeStyle = "#FF595E";
+      this.ctx.lineWidth = 2;
+      this.ctx.globalAlpha = 0.42 * pulse;
+      this.ctx.setLineDash([12, 10]);
+
+      for (let i = 0; i < lineCount; i += 1) {
+        const y = Math.round(
+          bandTop + (bandHeight * (i + 0.5)) / lineCount,
+        );
+        this.ctx.beginPath();
+        this.ctx.moveTo(0, y);
+        this.ctx.lineTo(viewportWidth, y);
+        this.ctx.stroke();
+      }
+
+      this.ctx.setLineDash([]);
+
+      // Blinking directional arrows along the entry edge
+      const arrowCenterX = isLeft ? 20 : viewportWidth - 20;
+      const dirSign = isLeft ? 1 : -1;
+      for (let i = 0; i < lineCount; i += 1) {
+        const y = Math.round(
+          bandTop + (bandHeight * (i + 0.5)) / lineCount,
+        );
+        this.drawWarningArrow(
+          arrowCenterX,
+          y,
+          dirSign,
+          0,
+          arrowSize,
+          pulse,
+        );
+      }
+    } else {
+      // top_to_bottom
+      const bandLeft = Math.round(viewportWidth * 0.1);
+      const bandWidth = Math.round(viewportWidth * 0.8);
+
+      this.ctx.fillStyle = "#FF595E";
+      this.ctx.globalAlpha = 0.22 * pulse;
+      this.ctx.fillRect(bandLeft, 0, bandWidth, edgeBandThickness);
+
+      this.ctx.strokeStyle = "#FF595E";
+      this.ctx.lineWidth = 2;
+      this.ctx.globalAlpha = 0.42 * pulse;
+      this.ctx.setLineDash([12, 10]);
+
+      for (let i = 0; i < lineCount; i += 1) {
+        const x = Math.round(
+          bandLeft + (bandWidth * (i + 0.5)) / lineCount,
+        );
+        this.ctx.beginPath();
+        this.ctx.moveTo(x, 0);
+        this.ctx.lineTo(x, viewportHeight);
+        this.ctx.stroke();
+      }
+
+      this.ctx.setLineDash([]);
+
+      const arrowCenterY = 20;
+      for (let i = 0; i < lineCount; i += 1) {
+        const x = Math.round(
+          bandLeft + (bandWidth * (i + 0.5)) / lineCount,
+        );
+        this.drawWarningArrow(x, arrowCenterY, 0, 1, arrowSize, pulse);
+      }
+    }
+
+    this.ctx.restore();
+  }
+
+  private drawWarningArrow(
+    centerX: number,
+    centerY: number,
+    dirX: number,
+    dirY: number,
+    size: number,
+    pulse: number,
+  ): void {
+    const perpX = -dirY;
+    const perpY = dirX;
+    const tipX = Math.round(centerX + dirX * size);
+    const tipY = Math.round(centerY + dirY * size);
+    const backX = centerX - dirX * Math.round(size * 0.65);
+    const backY = centerY - dirY * Math.round(size * 0.65);
+    const wing = Math.round(size * 0.85);
+
+    this.ctx.globalAlpha = 0.9 * pulse;
+    this.ctx.fillStyle = "#FF595E";
+    this.ctx.strokeStyle = PIXEL_OUTLINE_COLOR;
+    this.ctx.lineWidth = 2;
+
+    this.ctx.beginPath();
+    this.ctx.moveTo(tipX, tipY);
+    this.ctx.lineTo(
+      Math.round(backX + perpX * wing),
+      Math.round(backY + perpY * wing),
+    );
+    this.ctx.lineTo(
+      Math.round(backX - perpX * wing),
+      Math.round(backY - perpY * wing),
+    );
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+  }
+
+  private renderCircleSiegeWarning(
+    playerScreenX: number,
+    playerScreenY: number,
+    radius: number,
+    pulse: number,
+  ): void {
+    this.ctx.save();
+    this.ctx.strokeStyle = "#FF595E";
+    this.ctx.lineWidth = 3;
+    this.ctx.globalAlpha = 0.55 * pulse;
+    this.ctx.setLineDash([14, 10]);
+
+    this.ctx.beginPath();
+    this.ctx.arc(playerScreenX, playerScreenY, Math.round(radius), 0, Math.PI * 2);
+    this.ctx.stroke();
+
+    this.ctx.setLineDash([]);
+    this.ctx.restore();
   }
 
   private renderTensionAura(
