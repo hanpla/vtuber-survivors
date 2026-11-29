@@ -51,7 +51,7 @@ export const spawnXpGem = (
     let nearestDistSq = Number.POSITIVE_INFINITY;
     for (let i = 0; i < xpGems.length; i += 1) {
       const candidate = xpGems[i];
-      if (candidate === undefined || !candidate.alive || candidate.isMagnetized) {
+      if (candidate === undefined || !candidate.isAlive || candidate.isMagnetized) {
         continue;
       }
       const distSq = distanceSq(candidate.x, candidate.y, x, y);
@@ -78,7 +78,7 @@ export const spawnXpGem = (
     radius: appearance.radius,
     color: appearance.color,
     isMagnetized: false,
-    alive: true,
+    isAlive: true,
   });
 };
 
@@ -91,7 +91,7 @@ export const updateXpGems = (
   const pickupRadiusSq = player.pickupRadius * player.pickupRadius;
 
   for (const gem of xpGems) {
-    if (!gem.alive) {
+    if (!gem.isAlive) {
       continue;
     }
 
@@ -115,7 +115,7 @@ export const updateXpGems = (
     const step = XP_MAGNET_SPEED * dt;
 
     if (dist <= collectDist || dist <= step) {
-      gem.alive = false;
+      gem.isAlive = false;
       player.xp += gem.value;
 
       while (player.xp >= player.requiredXp) {

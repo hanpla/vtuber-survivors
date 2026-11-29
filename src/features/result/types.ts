@@ -3,7 +3,7 @@ import type { SkillSlotSnapshot } from "@/features/skills/types";
 export type CompletedRunData = {
   stageId: string;
   characterId: string;
-  cleared: boolean;
+  isCleared: boolean;
   survivalSeconds: number;
   kills: number;
   level: number;

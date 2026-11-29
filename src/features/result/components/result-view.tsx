@@ -1,6 +1,6 @@
 import { PixelButton } from "@/components/common/pixel-button";
-import { resolveCharacterById } from "@/features/characters/registry";
-import { resolveStageById } from "@/features/stages/registry";
+import type { CharacterConfig } from "@/features/characters/types";
+import type { StageConfig } from "@/features/stages/types";
 
 import type { CompletedRunData } from "../types";
 import { ResultLoadoutList } from "./result-loadout-list";
@@ -9,19 +9,20 @@ import styles from "./result-view.module.css";
 
 export type ResultViewProps = {
   result: CompletedRunData;
+  character: CharacterConfig;
+  stage: StageConfig;
   onRetry: () => void;
   onReturnToLobby: () => void;
 };
 
 export function ResultView({
   result,
+  character,
+  stage,
   onRetry,
   onReturnToLobby,
 }: ResultViewProps) {
-  const character = resolveCharacterById(result.characterId);
-  const stage = resolveStageById(result.stageId);
-
-  const isCleared = result.cleared;
+  const { isCleared } = result;
 
   return (
     <section

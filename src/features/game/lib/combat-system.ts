@@ -132,7 +132,7 @@ export class CombatSystem {
 
     for (let i = 0; i < nearbyEnemies.length; i += 1) {
       const enemy = nearbyEnemies[i];
-      if (enemy === undefined || !enemy.alive) {
+      if (enemy === undefined || !enemy.isAlive) {
         continue;
       }
 
@@ -222,7 +222,7 @@ export class CombatSystem {
     }
 
     if (enemy.hp <= 0) {
-      enemy.alive = false;
+      enemy.isAlive = false;
       spawnDeathParticles(
         context.particles,
         enemy.x,
@@ -238,7 +238,7 @@ export class CombatSystem {
     const { player, projectiles, enemyGrid } = context;
 
     for (const projectile of projectiles) {
-      if (!projectile.alive) {
+      if (!projectile.isAlive) {
         continue;
       }
 
@@ -252,7 +252,7 @@ export class CombatSystem {
 
       for (let i = 0; i < nearbyEnemies.length; i += 1) {
         const enemy = nearbyEnemies[i];
-        if (enemy === undefined || !enemy.alive) {
+        if (enemy === undefined || !enemy.isAlive) {
           continue;
         }
         if (projectile.hitCooldowns.has(enemy.id)) {
@@ -288,7 +288,7 @@ export class CombatSystem {
         });
 
         if (projectile.kind === "homing") {
-          projectile.alive = false;
+          projectile.isAlive = false;
           break;
         }
       }
@@ -310,7 +310,7 @@ export class CombatSystem {
 
     for (let i = 0; i < nearbyEnemies.length; i += 1) {
       const enemy = nearbyEnemies[i];
-      if (enemy === undefined || !enemy.alive) {
+      if (enemy === undefined || !enemy.isAlive) {
         continue;
       }
 

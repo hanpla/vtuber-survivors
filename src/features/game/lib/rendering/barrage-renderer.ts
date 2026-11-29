@@ -69,7 +69,7 @@ export const renderBarrageTelegraphs = (
   ctx.save();
 
   for (const strike of strikes) {
-    if (!strike.alive) {
+    if (!strike.isAlive) {
       continue;
     }
 
@@ -160,7 +160,7 @@ export const renderBarrageProjectiles = (
   viewport: ViewportBounds,
 ): void => {
   for (const strike of strikes) {
-    if (!strike.alive || strike.hasImpacted) {
+    if (!strike.isAlive || strike.hasImpacted) {
       continue;
     }
 

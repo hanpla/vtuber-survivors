@@ -18,7 +18,7 @@ export const BOOMERANG_TAMBOURINE_WEAPON: BoomerangWeaponConfig = {
     accentColor: "#FF6B35",
     label: "TB",
   },
-  infinitePierce: true,
+  hasInfinitePierce: true,
   hitCooldownSeconds: 0.25,
   returnCatchRadius: 24,
   maxLifetimeSeconds: 2.5,

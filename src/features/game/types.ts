@@ -91,7 +91,7 @@ export type EnemyEntity = {
   fixedDirX?: number;
   fixedDirY?: number;
   visual: RenderableEntityVisual;
-  alive: boolean;
+  isAlive: boolean;
 };
 
 export type ProjectileKind = "boomerang" | "orbit" | "homing";
@@ -125,7 +125,7 @@ export type ProjectileEntity = {
   hitCooldowns: Map<number, number>;
   color: string;
   accentColor: string;
-  alive: boolean;
+  isAlive: boolean;
 };
 
 export type XpGemEntity = {
@@ -136,7 +136,7 @@ export type XpGemEntity = {
   radius: number;
   color: string;
   isMagnetized: boolean;
-  alive: boolean;
+  isAlive: boolean;
 };
 
 export type DamageNumberEntity = {
@@ -148,7 +148,7 @@ export type DamageNumberEntity = {
   isCrit: boolean;
   age: number;
   maxAge: number;
-  alive: boolean;
+  isAlive: boolean;
 };
 
 export type ParticleEntity = {
@@ -161,7 +161,7 @@ export type ParticleEntity = {
   color: string;
   age: number;
   maxAge: number;
-  alive: boolean;
+  isAlive: boolean;
 };
 
 export type SpecialBarrageVariant = "tambourine" | "note";
@@ -182,7 +182,7 @@ export type SpecialBarrageStrikeEntity = {
   rotation: number;
   color: string;
   accentColor: string;
-  alive: boolean;
+  isAlive: boolean;
 };
 
 export type CameraState = {
@@ -261,7 +261,7 @@ export type SpecialCutInPayload = {
 export type RunResult = {
   stageId: string;
   characterId: string;
-  cleared: boolean;
+  isCleared: boolean;
   survivalSeconds: number;
   kills: number;
   level: number;

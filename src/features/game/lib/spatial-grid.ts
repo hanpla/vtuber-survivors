@@ -2,7 +2,7 @@ export type SpatialGridItem = {
   x: number;
   y: number;
   radius: number;
-  alive: boolean;
+  isAlive: boolean;
 };
 
 // Encodes signed integer cell coordinates into a single safe JS number key
@@ -47,7 +47,7 @@ export class SpatialGrid<T extends SpatialGridItem> {
 
     for (let i = 0; i < items.length; i += 1) {
       const item = items[i];
-      if (item === undefined || !item.alive) {
+      if (item === undefined || !item.isAlive) {
         continue;
       }
 
@@ -90,7 +90,7 @@ export class SpatialGrid<T extends SpatialGridItem> {
         }
         for (let i = 0; i < bucket.length; i += 1) {
           const item = bucket[i];
-          if (item !== undefined && item.alive) {
+          if (item !== undefined && item.isAlive) {
             out.push(item);
           }
         }

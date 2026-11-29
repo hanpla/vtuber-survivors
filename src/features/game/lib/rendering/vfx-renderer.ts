@@ -99,7 +99,7 @@ export const renderXpGems = (
   ctx.lineWidth = 2;
 
   for (const gem of xpGems) {
-    if (!gem.alive) {
+    if (!gem.isAlive) {
       continue;
     }
 
@@ -136,7 +136,7 @@ export const renderParticles = (
 
   ctx.save();
   for (const particle of particles) {
-    if (!particle.alive) {
+    if (!particle.isAlive) {
       continue;
     }
 
@@ -174,7 +174,7 @@ export const renderDamageNumbers = (
   ctx.strokeStyle = PIXEL_OUTLINE_COLOR;
 
   for (const item of damageNumbers) {
-    if (!item.alive) {
+    if (!item.isAlive) {
       continue;
     }
 

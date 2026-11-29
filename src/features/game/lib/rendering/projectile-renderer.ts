@@ -133,7 +133,7 @@ export const renderProjectiles = (
   viewport: ViewportBounds,
 ): void => {
   for (const projectile of projectiles) {
-    if (!projectile.alive) {
+    if (!projectile.isAlive) {
       continue;
     }
 

@@ -58,7 +58,7 @@ type WeaponConfigBase = {
 
 export type BoomerangWeaponConfig = WeaponConfigBase & {
   kind: "boomerang";
-  infinitePierce: true;
+  hasInfinitePierce: true;
   hitCooldownSeconds: number;
   returnCatchRadius: number;
   maxLifetimeSeconds: number;

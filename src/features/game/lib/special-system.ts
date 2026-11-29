@@ -181,7 +181,7 @@ export class SpecialSystem {
     onStrikeImpact: (strike: SpecialBarrageStrikeEntity) => void,
   ): void {
     for (const strike of barrageStrikes) {
-      if (!strike.alive) {
+      if (!strike.isAlive) {
         continue;
       }
 
@@ -201,7 +201,7 @@ export class SpecialSystem {
         strike.elapsedSeconds >=
           strike.telegraphSeconds + strike.impactVisualSeconds
       ) {
-        strike.alive = false;
+        strike.isAlive = false;
       }
     }
   }
@@ -238,7 +238,7 @@ export class SpecialSystem {
       rotation: Math.random() * Math.PI * 2,
       color: icon.color,
       accentColor: icon.accentColor,
-      alive: true,
+      isAlive: true,
     });
   }
 

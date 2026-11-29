@@ -54,7 +54,7 @@ export const spawnDamageNumber = (
       oldest.isCrit = isCrit;
       oldest.age = 0;
       oldest.maxAge = DAMAGE_NUMBER_LIFETIME;
-      oldest.alive = true;
+      oldest.isAlive = true;
     }
     return;
   }
@@ -68,7 +68,7 @@ export const spawnDamageNumber = (
     isCrit,
     age: 0,
     maxAge: DAMAGE_NUMBER_LIFETIME,
-    alive: true,
+    isAlive: true,
   });
 };
 
@@ -106,7 +106,7 @@ export const spawnParticleBurst = (
         options.lifetime *
         (options.lifetimeMinScale +
           Math.random() * options.lifetimeJitterScale),
-      alive: true,
+      isAlive: true,
     });
   }
 };
@@ -159,12 +159,12 @@ export const updateDamageNumbers = (
   damageNumbers: DamageNumberEntity[],
 ): void => {
   for (const item of damageNumbers) {
-    if (!item.alive) {
+    if (!item.isAlive) {
       continue;
     }
     item.age += dt;
     if (item.age >= item.maxAge) {
-      item.alive = false;
+      item.isAlive = false;
       continue;
     }
     item.y += item.vy * dt;
@@ -177,12 +177,12 @@ export const updateParticles = (
   particles: ParticleEntity[],
 ): void => {
   for (const particle of particles) {
-    if (!particle.alive) {
+    if (!particle.isAlive) {
       continue;
     }
     particle.age += dt;
     if (particle.age >= particle.maxAge) {
-      particle.alive = false;
+      particle.isAlive = false;
       continue;
     }
     particle.x += particle.vx * dt;

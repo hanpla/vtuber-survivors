@@ -147,7 +147,7 @@ export const createEnemyEntity = (
       strokeColor: config.visual.strokeColor,
       spriteConfig: config.visual.spriteConfig,
     },
-    alive: true,
+    isAlive: true,
   };
 };
 

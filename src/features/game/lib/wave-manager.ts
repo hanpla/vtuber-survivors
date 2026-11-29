@@ -104,7 +104,7 @@ export class WaveManager {
   private countAliveEnemies(enemies: readonly EnemyEntity[]): number {
     let count = 0;
     for (const enemy of enemies) {
-      if (enemy.alive) {
+      if (enemy.isAlive) {
         count += 1;
       }
     }

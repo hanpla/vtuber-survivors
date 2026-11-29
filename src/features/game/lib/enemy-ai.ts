@@ -24,7 +24,7 @@ export const updateEnemies = (
     CHASE_RELOCATE_EXTRA_MARGIN;
 
   for (const enemy of enemies) {
-    if (!enemy.alive) {
+    if (!enemy.isAlive) {
       continue;
     }
 
@@ -41,20 +41,20 @@ export const updateEnemies = (
         enemy.facing = dirX < 0 ? "left" : "right";
       }
 
-      const passedExitEdge =
+      const hasPassedExitEdge =
         (dirX > 0 && enemy.x > cameraRight + LINE_RUSH_DESPAWN_MARGIN) ||
         (dirX < 0 && enemy.x < cameraLeft - LINE_RUSH_DESPAWN_MARGIN) ||
         (dirY > 0 && enemy.y > cameraBottom + LINE_RUSH_DESPAWN_MARGIN) ||
         (dirY < 0 && enemy.y < cameraTop - LINE_RUSH_DESPAWN_MARGIN);
 
-      const farOutOfBounds =
+      const isFarOutOfBounds =
         Math.abs(enemy.x - camera.x) >
           halfWidth + LINE_RUSH_FALLBACK_DESPAWN_MARGIN ||
         Math.abs(enemy.y - camera.y) >
           halfHeight + LINE_RUSH_FALLBACK_DESPAWN_MARGIN;
 
-      if (passedExitEdge || farOutOfBounds) {
-        enemy.alive = false;
+      if (hasPassedExitEdge || isFarOutOfBounds) {
+        enemy.isAlive = false;
       }
       continue;
     }
@@ -90,7 +90,7 @@ export const updateEnemies = (
 
 export const updateEnemyTimers = (dt: number, enemies: EnemyEntity[]): void => {
   for (const enemy of enemies) {
-    if (!enemy.alive) {
+    if (!enemy.isAlive) {
       continue;
     }
     if (enemy.hitFlashTimer > 0) {
@@ -108,7 +108,7 @@ export const applySoftSeparation = (
   const count = enemies.length;
   for (let i = 0; i < count; i += 1) {
     const a = enemies[i];
-    if (a === undefined || !a.alive || a.aiKind === "line_rush") {
+    if (a === undefined || !a.isAlive || a.aiKind === "line_rush") {
       continue;
     }
 
@@ -123,7 +123,7 @@ export const applySoftSeparation = (
       const b = neighbors[j];
       if (
         b === undefined ||
-        !b.alive ||
+        !b.isAlive ||
         b.aiKind === "line_rush" ||
         b.id <= a.id
       ) {

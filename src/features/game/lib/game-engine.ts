@@ -55,7 +55,7 @@ const HUD_EMIT_INTERVAL_SECONDS = 0.1;
 const DEFAULT_TENSION_AURA_COLOR = "#F5B700";
 const MIN_SPECIAL_WARNING_UI_SECONDS = 0.2;
 
-const isEntityAlive = (entity: { alive: boolean }): boolean => entity.alive;
+const isEntityAlive = (entity: { isAlive: boolean }): boolean => entity.isAlive;
 
 export class GameEngine {
   private readonly character: CharacterConfig;
@@ -516,7 +516,7 @@ export class GameEngine {
     });
   }
 
-  private finishGame(cleared: boolean): void {
+  private finishGame(isCleared: boolean): void {
     if (this.hasEnded) {
       return;
     }
@@ -539,7 +539,7 @@ export class GameEngine {
     const result: RunResult = {
       stageId: this.stage.id,
       characterId: this.player.characterId,
-      cleared,
+      isCleared,
       survivalSeconds: Math.min(this.elapsedSeconds, this.stage.durationSeconds),
       kills: this.kills,
       level: this.player.level,

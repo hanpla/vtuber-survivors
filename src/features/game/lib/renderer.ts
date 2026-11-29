@@ -230,7 +230,7 @@ export class Renderer {
     visible.length = 0;
 
     for (const enemy of enemies) {
-      if (!enemy.alive) {
+      if (!enemy.isAlive) {
         continue;
       }
 

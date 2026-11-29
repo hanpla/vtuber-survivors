@@ -138,7 +138,7 @@ export class WeaponSystem {
       if (config.kind === "homing") {
         const spec = getWeaponLevelSpec(config.levels, slot.level);
         if (spec !== undefined) {
-          const didFire = this.fireHomingWeapon(
+          const hasFired = this.fireHomingWeapon(
             player,
             config,
             spec,
@@ -147,7 +147,7 @@ export class WeaponSystem {
           );
           this.weaponCooldowns.set(
             slot.id,
-            didFire ? spec.cooldownSeconds : HOMING_RETRY_COOLDOWN_SECONDS,
+            hasFired ? spec.cooldownSeconds : HOMING_RETRY_COOLDOWN_SECONDS,
           );
         }
       }
@@ -174,7 +174,7 @@ export class WeaponSystem {
     let existingCount = 0;
     for (const projectile of projectiles) {
       if (
-        projectile.alive &&
+        projectile.isAlive &&
         projectile.kind === "orbit" &&
         projectile.weaponId === config.id
       ) {
@@ -185,7 +185,7 @@ export class WeaponSystem {
     if (previousLevel !== level || existingCount !== spec.orbCount) {
       for (const projectile of projectiles) {
         if (projectile.kind === "orbit" && projectile.weaponId === config.id) {
-          projectile.alive = false;
+          projectile.isAlive = false;
         }
       }
 
@@ -215,7 +215,7 @@ export class WeaponSystem {
           hitCooldowns: new Map<number, number>(),
           color: config.icon.color,
           accentColor: config.icon.accentColor,
-          alive: true,
+          isAlive: true,
         });
       }
 
@@ -226,7 +226,7 @@ export class WeaponSystem {
     // Update live position for active orbs (damage/crit is rolled on each enemy hit)
     for (const projectile of projectiles) {
       if (
-        !projectile.alive ||
+        !projectile.isAlive ||
         projectile.kind !== "orbit" ||
         projectile.weaponId !== config.id
       ) {
@@ -267,7 +267,7 @@ export class WeaponSystem {
 
     for (let i = 0; i < candidates.length; i += 1) {
       const enemy = candidates[i];
-      if (enemy === undefined || !enemy.alive) {
+      if (enemy === undefined || !enemy.isAlive) {
         continue;
       }
       const distSq = distanceSq(enemy.x, enemy.y, player.x, player.y);
@@ -319,7 +319,7 @@ export class WeaponSystem {
         hitCooldowns: new Map<number, number>(),
         color: config.icon.color,
         accentColor: config.icon.accentColor,
-        alive: true,
+        isAlive: true,
       });
     }
 
@@ -366,7 +366,7 @@ export class WeaponSystem {
         hitCooldowns: new Map<number, number>(),
         color: config.icon.color,
         accentColor: config.icon.accentColor,
-        alive: true,
+        isAlive: true,
       });
     }
   }
@@ -378,7 +378,7 @@ export class WeaponSystem {
     projectiles: ProjectileEntity[],
   ): void {
     for (const projectile of projectiles) {
-      if (!projectile.alive) {
+      if (!projectile.isAlive) {
         continue;
       }
 
@@ -387,7 +387,7 @@ export class WeaponSystem {
         projectile.kind !== "orbit" &&
         projectile.age >= projectile.maxLifetime
       ) {
-        projectile.alive = false;
+        projectile.isAlive = false;
         continue;
       }
 
@@ -431,7 +431,7 @@ export class WeaponSystem {
 
     for (let i = 0; i < candidates.length; i += 1) {
       const enemy = candidates[i];
-      if (enemy === undefined || !enemy.alive) {
+      if (enemy === undefined || !enemy.isAlive) {
         continue;
       }
       const distSq = distanceSq(enemy.x, enemy.y, projectile.x, projectile.y);
@@ -504,7 +504,7 @@ export class WeaponSystem {
     const catchRadius = projectile.returnCatchRadius ?? 24;
 
     if (distToPlayer <= catchRadius) {
-      projectile.alive = false;
+      projectile.isAlive = false;
       return;
     }
 
@@ -528,7 +528,7 @@ export class WeaponSystem {
       player.y - projectile.y,
     );
     if (afterDist <= catchRadius) {
-      projectile.alive = false;
+      projectile.isAlive = false;
     }
   }
 }
