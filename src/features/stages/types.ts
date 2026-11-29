@@ -1,3 +1,4 @@
+import type { BgmKey } from "@/lib/asset-manifest";
 import type { SpriteAnimationConfig } from "@/lib/sprite-types";
 
 export type EnemyPlaceholderShape =
@@ -87,12 +88,21 @@ export type CircleSiegeWaveEvent = SpecialWaveEventBase & {
 
 export type SpecialWaveEvent = LineRushWaveEvent | CircleSiegeWaveEvent;
 
+export type StageBackgroundVisualConfig = {
+  tileUrls?: readonly string[];
+  propUrls?: readonly string[];
+  thumbnailUrl?: string;
+  tileSize?: number;
+};
+
 export type StageConfig = {
   id: string;
   name: string;
   subtitle: string;
   durationSeconds: number;
   tileColors: readonly [string, string];
+  backgroundVisual?: StageBackgroundVisualConfig;
+  bgmKey?: BgmKey;
   normalWaves: readonly NormalWavePhase[];
   specialEvents: readonly SpecialWaveEvent[];
 };

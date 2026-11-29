@@ -7,6 +7,8 @@ export type CharacterVisualConfig = {
   placeholderShape: CharacterPlaceholderShape;
   accentColor: string;
   spriteConfig?: SpriteAnimationConfig;
+  portraitUrl?: string;
+  cutInUrl?: string;
 };
 
 export type CharacterBaseStats = {

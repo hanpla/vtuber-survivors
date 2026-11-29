@@ -19,6 +19,7 @@ export type SkillIconVisual = {
   color: string;
   accentColor: string;
   label: string;
+  imageUrl?: string;
 };
 
 export type BoomerangWeaponLevelSpec = {
@@ -59,6 +60,7 @@ type WeaponConfigBase = {
   category: SkillCategory;
   icon: SkillIconVisual;
   projectileVisual: ProjectileVisualKey;
+  projectileSpriteUrl?: string;
   knockbackImpulse: number;
 };
 
@@ -146,6 +148,7 @@ export type SpecialBarrageConfig = {
   impactRadius: number;
   baseDamage: number;
   knockbackForce: number;
+  projectileSpriteUrl?: string;
 };
 
 type SpecialConfigBase = {

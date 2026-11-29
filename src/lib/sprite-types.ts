@@ -18,3 +18,12 @@ export type SpriteAnimationConfig = {
   offsetY?: number;
   animations: Record<SpriteAnimationKey, SpriteAnimationTrack>;
 };
+
+export type StaticSpriteConfig = {
+  imageUrl: string;
+  width?: number;
+  height?: number;
+  scale?: number;
+  anchorX?: number;
+  anchorY?: number;
+};
