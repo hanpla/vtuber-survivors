@@ -3,6 +3,7 @@ import type { CameraState, Vec2 } from "../types";
 export type InputManagerCallbacks = {
   onSpecialTrigger?: () => void;
   onPauseToggle?: () => void;
+  onFocusLost?: () => void;
 };
 
 const MOVEMENT_CODES = new Set([
@@ -44,6 +45,7 @@ export class InputManager {
     window.addEventListener("keydown", this.handleKeyDown);
     window.addEventListener("keyup", this.handleKeyUp);
     window.addEventListener("blur", this.handleWindowBlur);
+    document.addEventListener("visibilitychange", this.handleVisibilityChange);
     window.addEventListener("mousemove", this.handleMouseMove);
     this.canvas.addEventListener("mousedown", this.handleMouseDown);
     this.canvas.addEventListener("contextmenu", this.handleContextMenu);
@@ -106,6 +108,10 @@ export class InputManager {
     window.removeEventListener("keydown", this.handleKeyDown);
     window.removeEventListener("keyup", this.handleKeyUp);
     window.removeEventListener("blur", this.handleWindowBlur);
+    document.removeEventListener(
+      "visibilitychange",
+      this.handleVisibilityChange,
+    );
     window.removeEventListener("mousemove", this.handleMouseMove);
     this.canvas.removeEventListener("mousedown", this.handleMouseDown);
     this.canvas.removeEventListener("contextmenu", this.handleContextMenu);
@@ -144,6 +150,14 @@ export class InputManager {
 
   private readonly handleWindowBlur = (): void => {
     this.pressedKeys.clear();
+    this.callbacks.onFocusLost?.();
+  };
+
+  private readonly handleVisibilityChange = (): void => {
+    if (document.hidden) {
+      this.pressedKeys.clear();
+      this.callbacks.onFocusLost?.();
+    }
   };
 
   private readonly handleMouseMove = (event: MouseEvent): void => {
