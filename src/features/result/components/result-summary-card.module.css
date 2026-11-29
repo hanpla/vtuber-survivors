@@ -1,0 +1,99 @@
+.identityRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
+  border-bottom: var(--pixel-border-width) solid var(--color-border);
+}
+
+.identityMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.stageLabel {
+  font-family: var(--font-pixel);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+
+.characterName {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: var(--text-lg);
+  color: var(--color-text);
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.statCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-3);
+  background-color: var(--color-surface-inset);
+  border: var(--pixel-border-width) solid var(--color-border);
+  box-shadow: var(--pixel-shadow-sm);
+}
+
+.statCardHighlight {
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 12px rgba(242, 182, 50, 0.25),
+    var(--pixel-shadow-sm);
+}
+
+.statHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.statLabel {
+  font-family: var(--font-pixel);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.newRecordBadge {
+  padding: 2px 6px;
+  background-color: var(--color-accent);
+  border: 2px solid var(--color-border-strong);
+  box-shadow: var(--pixel-shadow-sm);
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  letter-spacing: 0.05em;
+  color: var(--color-text-inverse);
+  white-space: nowrap;
+}
+
+.statValue {
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.statSub {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 540px) {
+  .statGrid {
+    grid-template-columns: 1fr;
+  }
+}

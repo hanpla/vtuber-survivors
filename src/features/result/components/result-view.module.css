@@ -1,0 +1,88 @@
+.banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  background-color: var(--color-surface);
+  border: var(--pixel-border-width) solid var(--color-border);
+  box-shadow: var(--pixel-shadow-lg);
+}
+
+.bannerClear {
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 22px rgba(242, 182, 50, 0.3),
+    var(--pixel-shadow-lg);
+}
+
+.bannerGameOver {
+  border-color: var(--color-danger);
+  box-shadow:
+    0 0 22px rgba(217, 72, 91, 0.3),
+    var(--pixel-shadow-lg);
+}
+
+.statusBadge {
+  padding: 3px 12px;
+  border: 2px solid var(--color-border-strong);
+  box-shadow: var(--pixel-shadow-sm);
+  font-family: var(--font-pixel);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+}
+
+.statusBadgeClear {
+  background-color: var(--color-success);
+  color: var(--color-text-inverse);
+}
+
+.statusBadgeGameOver {
+  background-color: var(--color-danger);
+  color: var(--color-text);
+}
+
+.bannerTitle {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  text-shadow: 3px 3px 0 var(--color-border-strong);
+}
+
+.bannerTitleClear {
+  color: var(--color-accent);
+}
+
+.bannerTitleGameOver {
+  color: var(--color-danger);
+}
+
+.bannerSubtitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.actionButton {
+  min-width: 180px;
+}
+
+@media (max-width: 540px) {
+  .actions {
+    flex-direction: column;
+  }
+
+  .actionButton {
+    width: 100%;
+  }
+}
