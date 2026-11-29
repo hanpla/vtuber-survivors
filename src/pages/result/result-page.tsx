@@ -1,27 +1,41 @@
 import { PixelButton } from "@/components/common/pixel-button";
 import { PixelPanel } from "@/components/common/pixel-panel";
+import { ResultView } from "@/features/result/components/result-view";
+import type { CompletedRunData } from "@/features/result/types";
 
 export type ResultPageProps = {
+  result: CompletedRunData | null;
   onRetry: () => void;
   onReturnToLobby: () => void;
 };
 
-export function ResultPage({ onRetry, onReturnToLobby }: ResultPageProps) {
+export function ResultPage({
+  result,
+  onRetry,
+  onReturnToLobby,
+}: ResultPageProps) {
+  if (result === null) {
+    return (
+      <section className="screen-container screen-container--narrow">
+        <PixelPanel title="결과 정보 없음">
+          <p className="screen-subtitle">
+            표시할 전투 결과가 없습니다. 로비에서 새 게임을 시작해주세요.
+          </p>
+          <div className="screen-actions">
+            <PixelButton variant="primary" onClick={onReturnToLobby}>
+              로비로
+            </PixelButton>
+          </div>
+        </PixelPanel>
+      </section>
+    );
+  }
+
   return (
-    <section className="screen-container screen-container--narrow">
-      <PixelPanel title="결과 화면">
-        <p className="screen-subtitle">
-          클리어/게임오버 통계 및 기록 저장은 T-12에서 구현됩니다.
-        </p>
-        <div className="screen-actions" style={{ marginTop: "var(--space-4)" }}>
-          <PixelButton variant="primary" onClick={onRetry}>
-            다시 도전
-          </PixelButton>
-          <PixelButton variant="secondary" onClick={onReturnToLobby}>
-            로비로
-          </PixelButton>
-        </div>
-      </PixelPanel>
-    </section>
+    <ResultView
+      result={result}
+      onRetry={onRetry}
+      onReturnToLobby={onReturnToLobby}
+    />
   );
 }

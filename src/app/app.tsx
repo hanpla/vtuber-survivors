@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { getDefaultCharacter } from "@/features/characters/registry";
+import type { RunResult } from "@/features/game/types";
+import type { CompletedRunData } from "@/features/result/types";
+import { useSaveStore } from "@/features/save/store";
 import { getDefaultStage } from "@/features/stages/registry";
 import { CharacterSelectPage } from "@/pages/character-select/character-select-page";
 import { GamePage } from "@/pages/game/game-page";
@@ -23,6 +26,7 @@ export type AppScreen = (typeof APP_SCREEN)[keyof typeof APP_SCREEN];
 type CharacterSelectReturnScreen = "lobby" | "stage-select";
 
 export function App() {
+  const { recordRunResult } = useSaveStore();
   const [screen, setScreen] = useState<AppScreen>(APP_SCREEN.LOBBY);
   const [selectedStageId, setSelectedStageId] = useState<string>(
     () => getDefaultStage().id,
@@ -32,6 +36,10 @@ export function App() {
   );
   const [characterSelectReturnTo, setCharacterSelectReturnTo] =
     useState<CharacterSelectReturnScreen>(APP_SCREEN.LOBBY);
+  const [completedRun, setCompletedRun] = useState<CompletedRunData | null>(
+    null,
+  );
+  const [gameSessionKey, setGameSessionKey] = useState<number>(0);
 
   const handleOpenCharacterSelect = (returnTo: CharacterSelectReturnScreen) => {
     setCharacterSelectReturnTo(returnTo);
@@ -41,7 +49,41 @@ export function App() {
   const handleStartGame = (stageId: string, characterId: string) => {
     setSelectedStageId(stageId);
     setActiveCharacterId(characterId);
+    setCompletedRun(null);
+    setGameSessionKey((prev) => prev + 1);
     setScreen(APP_SCREEN.GAME);
+  };
+
+  const handleFinishGame = useCallback(
+    (runResult: RunResult) => {
+      const outcome = recordRunResult({
+        stageId: runResult.stageId,
+        characterId: runResult.characterId,
+        survivalSeconds: runResult.survivalSeconds,
+        kills: runResult.kills,
+        level: runResult.level,
+        cleared: runResult.cleared,
+      });
+
+      setCompletedRun({
+        ...runResult,
+        isNewRecord: outcome.isNewRecord,
+        previousBestSurvivalSeconds: outcome.previousBestSurvivalSeconds,
+      });
+      setScreen(APP_SCREEN.RESULT);
+    },
+    [recordRunResult],
+  );
+
+  const handleRetryGame = () => {
+    setCompletedRun(null);
+    setGameSessionKey((prev) => prev + 1);
+    setScreen(APP_SCREEN.GAME);
+  };
+
+  const handleReturnToLobby = () => {
+    setCompletedRun(null);
+    setScreen(APP_SCREEN.LOBBY);
   };
 
   const renderScreen = () => {
@@ -79,17 +121,19 @@ export function App() {
       case APP_SCREEN.GAME:
         return (
           <GamePage
+            key={gameSessionKey}
             stageId={selectedStageId}
             characterId={activeCharacterId}
-            onFinishGame={() => setScreen(APP_SCREEN.RESULT)}
-            onExitToLobby={() => setScreen(APP_SCREEN.LOBBY)}
+            onFinishGame={handleFinishGame}
+            onExitToLobby={handleReturnToLobby}
           />
         );
       case APP_SCREEN.RESULT:
         return (
           <ResultPage
-            onRetry={() => setScreen(APP_SCREEN.GAME)}
-            onReturnToLobby={() => setScreen(APP_SCREEN.LOBBY)}
+            result={completedRun}
+            onRetry={handleRetryGame}
+            onReturnToLobby={handleReturnToLobby}
           />
         );
     }

@@ -11,6 +11,7 @@ import { PauseModal } from "@/features/game/components/pause-modal";
 import { SpecialCutIn } from "@/features/game/components/special-cut-in";
 import { SpecialWarningBanner } from "@/features/game/components/special-warning-banner";
 import { useGameEngine } from "@/features/game/hooks/use-game-engine";
+import type { RunResult } from "@/features/game/types";
 import { useSaveStore } from "@/features/save/store";
 import { getDefaultStage, getStageById } from "@/features/stages/registry";
 
@@ -19,7 +20,7 @@ import styles from "./game-page.module.css";
 export type GamePageProps = {
   stageId: string;
   characterId: string;
-  onFinishGame: () => void;
+  onFinishGame: (result: RunResult) => void;
   onExitToLobby: () => void;
 };
 
@@ -35,8 +36,8 @@ export function GamePage({
 
   const callbacks = useMemo(
     () => ({
-      onGameEnd: () => {
-        onFinishGame();
+      onGameEnd: (result: RunResult) => {
+        onFinishGame(result);
       },
     }),
     [onFinishGame],
