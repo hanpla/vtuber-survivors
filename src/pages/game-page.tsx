@@ -1,7 +1,15 @@
 import { PixelButton } from "@/components/common/pixel-button";
-import { PixelPanel } from "@/components/common/pixel-panel";
-import { getCharacterById } from "@/features/characters/registry";
-import { getStageById } from "@/features/stages/registry";
+import {
+  getCharacterById,
+  getDefaultCharacter,
+} from "@/features/characters/registry";
+import { GameCanvas } from "@/features/game/components/game-canvas";
+import { useGameEngine } from "@/features/game/hooks/use-game-engine";
+import { useSaveStore } from "@/features/save/store";
+import { getDefaultStage, getStageById } from "@/features/stages/registry";
+import { formatTimer } from "@/lib/utils";
+
+import styles from "./game-page.module.css";
 
 export type GamePageProps = {
   stageId: string;
@@ -16,28 +24,55 @@ export function GamePage({
   onFinishGame,
   onExitToLobby,
 }: GamePageProps) {
-  const stage = getStageById(stageId);
-  const character = getCharacterById(characterId);
+  const { save } = useSaveStore();
+  const stage = getStageById(stageId) ?? getDefaultStage();
+  const character = getCharacterById(characterId) ?? getDefaultCharacter();
+
+  const { canvasRef, hudSnapshot, togglePause } = useGameEngine({
+    character,
+    stage,
+    options: save.options,
+  });
+
+  const isPaused = hudSnapshot?.isPaused ?? false;
+  const elapsedLabel = formatTimer(hudSnapshot?.elapsedSeconds ?? 0);
+  const durationLabel = formatTimer(stage.durationSeconds);
 
   return (
-    <section className="screen-container">
-      <PixelPanel title="인게임 (Canvas 스텁)">
-        <p className="screen-subtitle">
-          선택 스테이지: {stage?.name ?? stageId} · 출격 캐릭터:{" "}
-          {character?.name ?? characterId}
-        </p>
-        <p className="screen-subtitle">
-          60fps Canvas 게임 엔진 및 HUD는 T-06 ~ T-11에서 구현됩니다.
-        </p>
-        <div className="screen-actions" style={{ marginTop: "var(--space-4)" }}>
-          <PixelButton variant="primary" onClick={onFinishGame}>
-            결과 화면 미리보기
-          </PixelButton>
-          <PixelButton variant="danger" onClick={onExitToLobby}>
-            로비로 나가기
-          </PixelButton>
+    <section className={styles.stage} aria-label="인게임 전투 화면">
+      <GameCanvas canvasRef={canvasRef} />
+
+      <div className={styles.overlay}>
+        <div className={styles.topBar}>
+          <div className={styles.statusBadge}>
+            <span>
+              {stage.name} · {character.name}
+            </span>
+            <span className={styles.statusMeta}>
+              TIME {elapsedLabel} / {durationLabel} · WASD 이동 · 마우스 조준 ·
+              ESC 일시정지
+            </span>
+          </div>
+
+          <div className={styles.quickActions}>
+            <PixelButton size="sm" variant="secondary" onClick={togglePause}>
+              {isPaused ? "재개" : "일시정지"}
+            </PixelButton>
+            <PixelButton size="sm" variant="primary" onClick={onFinishGame}>
+              결과 미리보기
+            </PixelButton>
+            <PixelButton size="sm" variant="danger" onClick={onExitToLobby}>
+              로비로
+            </PixelButton>
+          </div>
         </div>
-      </PixelPanel>
+
+        {isPaused ? (
+          <div className={styles.pausedBanner} role="status">
+            PAUSED — ESC 키 또는 [재개] 버튼으로 계속하기
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }
