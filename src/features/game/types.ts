@@ -112,6 +112,8 @@ export type ProjectileEntity = {
   phase?: "outbound" | "returning";
   traveledDistance?: number;
   maxRange?: number;
+  hitCooldownSeconds?: number;
+  returnCatchRadius?: number;
   hitCooldowns: Map<number, number>;
   color: string;
   accentColor: string;
