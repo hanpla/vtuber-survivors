@@ -1,0 +1,427 @@
+import type { CharacterConfig } from "@/features/characters/types";
+import type { SaveOptions } from "@/features/save/types";
+import {
+  getPassiveById,
+  getSpecialById,
+  getWeaponById,
+} from "@/features/skills/registry";
+import type { StageConfig } from "@/features/stages/types";
+
+import type {
+  CameraState,
+  GameEngineCallbacks,
+  GameEngineConfig,
+  HudSnapshot,
+  InventorySlotSnapshot,
+  PlayerState,
+} from "../types";
+import { InputManager } from "./input-manager";
+import { Renderer } from "./renderer";
+
+const MAX_DT_SECONDS = 0.05;
+const HUD_EMIT_INTERVAL_SECONDS = 0.1;
+const CAMERA_FOLLOW_SPEED = 10;
+const PLAYER_DEFAULT_RADIUS = 16;
+const DEFAULT_MAX_SPECIAL_GAUGE = 100;
+const DEFAULT_MAX_TENSION_STACKS = 20;
+
+const computeRequiredXp = (level: number): number => {
+  const step = Math.max(0, level - 1);
+  return 30 + step * 25 + step * step * 4;
+};
+
+const createInitialPlayer = (character: CharacterConfig): PlayerState => {
+  const special = getSpecialById(character.specialId);
+  const signaturePassive = getPassiveById(character.signaturePassiveId);
+
+  return {
+    characterId: character.id,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    radius: PLAYER_DEFAULT_RADIUS,
+    hp: character.baseStats.maxHp,
+    maxHp: character.baseStats.maxHp,
+    level: 1,
+    xp: 0,
+    requiredXp: computeRequiredXp(1),
+    moveSpeed: character.baseStats.moveSpeed,
+    attackPower: character.baseStats.attackPower,
+    attackSpeed: character.baseStats.attackSpeed,
+    critRate: character.baseStats.critRate,
+    critMultiplier: character.baseStats.critMultiplier,
+    pickupRadius: character.baseStats.pickupRadius,
+    invincibleTimer: 0,
+    hitFlashTimer: 0,
+    aimAngle: 0,
+    aimWorldX: 80,
+    aimWorldY: 0,
+    facing: "right",
+    animState: "idle",
+    animTimer: 0,
+    specialGauge: 0,
+    maxSpecialGauge: special?.maxGauge ?? DEFAULT_MAX_SPECIAL_GAUGE,
+    specialUses: 0,
+    tensionStacks: 0,
+    maxTensionStacks:
+      signaturePassive?.tensionRules?.maxStacks ?? DEFAULT_MAX_TENSION_STACKS,
+    tensionDecayTimer: 0,
+    tensionSinceLastKill: 0,
+    visual: {
+      placeholderColor: character.visual.placeholderColor,
+      placeholderShape: character.visual.placeholderShape,
+      accentColor: character.visual.accentColor,
+      spriteConfig: character.visual.spriteConfig,
+    },
+  };
+};
+
+const createInitialWeapons = (
+  character: CharacterConfig,
+): InventorySlotSnapshot[] => {
+  const signatureWeapon = getWeaponById(character.signatureWeaponId);
+  if (signatureWeapon === undefined) {
+    return [];
+  }
+
+  return [
+    {
+      id: signatureWeapon.id,
+      name: signatureWeapon.name,
+      level: 1,
+      maxLevel: signatureWeapon.maxLevel,
+      category: signatureWeapon.category,
+    },
+  ];
+};
+
+const createInitialPassives = (
+  character: CharacterConfig,
+): InventorySlotSnapshot[] => {
+  const signaturePassive = getPassiveById(character.signaturePassiveId);
+  if (signaturePassive === undefined) {
+    return [];
+  }
+
+  return [
+    {
+      id: signaturePassive.id,
+      name: signaturePassive.name,
+      level: 1,
+      maxLevel: signaturePassive.maxLevel,
+      category: signaturePassive.category,
+    },
+  ];
+};
+
+export class GameEngine {
+  private readonly stage: StageConfig;
+  private readonly callbacks: GameEngineCallbacks;
+  private readonly renderer: Renderer;
+  private readonly inputManager: InputManager;
+
+  private options: SaveOptions;
+  private readonly player: PlayerState;
+  private readonly camera: CameraState;
+  private readonly weapons: InventorySlotSnapshot[];
+  private readonly passives: InventorySlotSnapshot[];
+
+  private elapsedSeconds = 0;
+  private kills = 0;
+  private timeScale = 1;
+  private isSpecialActive = false;
+  private isRunning = false;
+  private isPaused = false;
+  private isDestroyed = false;
+
+  private rafId: number | null = null;
+  private lastFrameTime = 0;
+  private hudAccumulator = 0;
+
+  constructor(config: GameEngineConfig) {
+    this.stage = config.stage;
+    this.options = config.options;
+    this.callbacks = config.callbacks ?? {};
+
+    this.renderer = new Renderer(config.canvas);
+    this.inputManager = new InputManager(config.canvas, {
+      onSpecialTrigger: this.handleSpecialTrigger,
+      onPauseToggle: this.handlePauseToggle,
+    });
+
+    this.player = createInitialPlayer(config.character);
+    this.weapons = createInitialWeapons(config.character);
+    this.passives = createInitialPassives(config.character);
+
+    const rect = config.canvas.getBoundingClientRect();
+    const initialWidth = Math.max(1, Math.round(rect.width || window.innerWidth));
+    const initialHeight = Math.max(
+      1,
+      Math.round(rect.height || window.innerHeight),
+    );
+
+    this.camera = {
+      x: this.player.x,
+      y: this.player.y,
+      viewportWidth: initialWidth,
+      viewportHeight: initialHeight,
+      shakeTimer: 0,
+      shakeDuration: 0,
+      shakeIntensity: 0,
+      shakeOffsetX: 0,
+      shakeOffsetY: 0,
+    };
+
+    this.renderer.resize(initialWidth, initialHeight);
+  }
+
+  public start(): void {
+    if (this.isDestroyed || this.isRunning) {
+      return;
+    }
+
+    this.isRunning = true;
+    this.isPaused = false;
+    this.lastFrameTime = performance.now();
+    this.hudAccumulator = 0;
+    this.emitHudSnapshot();
+    this.rafId = window.requestAnimationFrame(this.loop);
+  }
+
+  public pause(): void {
+    if (this.isDestroyed || this.isPaused) {
+      return;
+    }
+
+    this.isPaused = true;
+    this.inputManager.clearKeys();
+    this.emitHudSnapshot();
+  }
+
+  public resume(): void {
+    if (this.isDestroyed || !this.isPaused) {
+      return;
+    }
+
+    this.isPaused = false;
+    this.lastFrameTime = performance.now();
+    this.emitHudSnapshot();
+  }
+
+  public togglePause(): void {
+    if (this.isPaused) {
+      this.resume();
+    } else {
+      this.pause();
+    }
+  }
+
+  public setTimeScale(scale: number): void {
+    if (!Number.isFinite(scale)) {
+      return;
+    }
+    this.timeScale = Math.max(0, scale);
+  }
+
+  public updateOptions(options: SaveOptions): void {
+    this.options = options;
+    if (!options.screenShake) {
+      this.camera.shakeTimer = 0;
+      this.camera.shakeOffsetX = 0;
+      this.camera.shakeOffsetY = 0;
+    }
+  }
+
+  public triggerScreenShake(intensity: number, durationSeconds: number): void {
+    if (!this.options.screenShake || intensity <= 0 || durationSeconds <= 0) {
+      return;
+    }
+
+    if (intensity >= this.camera.shakeIntensity || this.camera.shakeTimer <= 0) {
+      this.camera.shakeIntensity = intensity;
+      this.camera.shakeDuration = durationSeconds;
+      this.camera.shakeTimer = durationSeconds;
+    }
+  }
+
+  public resize(width: number, height: number): void {
+    if (this.isDestroyed) {
+      return;
+    }
+
+    this.renderer.resize(width, height);
+    const viewport = this.renderer.getViewportSize();
+    this.camera.viewportWidth = viewport.width;
+    this.camera.viewportHeight = viewport.height;
+
+    if (this.isRunning) {
+      this.renderFrame();
+    }
+  }
+
+  public getHudSnapshot(): HudSnapshot {
+    return {
+      hp: Math.ceil(this.player.hp),
+      maxHp: Math.ceil(this.player.maxHp),
+      xp: Math.floor(this.player.xp),
+      requiredXp: this.player.requiredXp,
+      level: this.player.level,
+      elapsedSeconds: this.elapsedSeconds,
+      durationSeconds: this.stage.durationSeconds,
+      kills: this.kills,
+      weapons: this.weapons.map((slot) => ({ ...slot })),
+      passives: this.passives.map((slot) => ({ ...slot })),
+      specialGauge: Math.min(this.player.maxSpecialGauge, this.player.specialGauge),
+      maxSpecialGauge: this.player.maxSpecialGauge,
+      isSpecialReady: this.player.specialGauge >= this.player.maxSpecialGauge,
+      isSpecialActive: this.isSpecialActive,
+      tensionStacks: this.player.tensionStacks,
+      maxTensionStacks: this.player.maxTensionStacks,
+      isPaused: this.isPaused,
+    };
+  }
+
+  public destroy(): void {
+    if (this.isDestroyed) {
+      return;
+    }
+
+    this.isDestroyed = true;
+    this.isRunning = false;
+
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+
+    this.inputManager.destroy();
+    this.renderer.destroy();
+  }
+
+  private readonly loop = (now: number): void => {
+    if (this.isDestroyed || !this.isRunning) {
+      return;
+    }
+
+    const rawDt = (now - this.lastFrameTime) / 1000;
+    this.lastFrameTime = now;
+    const clampedDt = Math.min(Math.max(rawDt, 0), MAX_DT_SECONDS);
+
+    if (!this.isPaused) {
+      const scaledDt = clampedDt * this.timeScale;
+      this.update(clampedDt, scaledDt);
+    }
+
+    this.renderFrame();
+    this.rafId = window.requestAnimationFrame(this.loop);
+  };
+
+  private update(unscaledDt: number, scaledDt: number): void {
+    this.elapsedSeconds += scaledDt;
+
+    this.updatePlayer(scaledDt);
+    this.updateCamera(unscaledDt);
+    this.updateAim();
+
+    this.hudAccumulator += unscaledDt;
+    if (this.hudAccumulator >= HUD_EMIT_INTERVAL_SECONDS) {
+      this.hudAccumulator %= HUD_EMIT_INTERVAL_SECONDS;
+      this.emitHudSnapshot();
+    }
+  }
+
+  private updatePlayer(dt: number): void {
+    const move = this.inputManager.getMovementVector();
+    this.player.vx = move.x * this.player.moveSpeed;
+    this.player.vy = move.y * this.player.moveSpeed;
+
+    this.player.x += this.player.vx * dt;
+    this.player.y += this.player.vy * dt;
+
+    if (this.player.invincibleTimer > 0) {
+      this.player.invincibleTimer = Math.max(0, this.player.invincibleTimer - dt);
+    }
+    if (this.player.hitFlashTimer > 0) {
+      this.player.hitFlashTimer = Math.max(0, this.player.hitFlashTimer - dt);
+    }
+
+    const isMoving = move.x !== 0 || move.y !== 0;
+    if (this.player.hitFlashTimer > 0) {
+      this.player.animState = "hit";
+    } else if (this.isSpecialActive) {
+      this.player.animState = "special";
+    } else {
+      this.player.animState = isMoving ? "walk" : "idle";
+    }
+
+    this.player.animTimer += dt;
+  }
+
+  private updateCamera(unscaledDt: number): void {
+    const followFactor = 1 - Math.exp(-CAMERA_FOLLOW_SPEED * unscaledDt);
+    this.camera.x += (this.player.x - this.camera.x) * followFactor;
+    this.camera.y += (this.player.y - this.camera.y) * followFactor;
+
+    if (this.camera.shakeTimer > 0 && this.options.screenShake) {
+      this.camera.shakeTimer = Math.max(0, this.camera.shakeTimer - unscaledDt);
+      const progress =
+        this.camera.shakeDuration > 0
+          ? this.camera.shakeTimer / this.camera.shakeDuration
+          : 0;
+      const currentMagnitude = this.camera.shakeIntensity * progress;
+      this.camera.shakeOffsetX = Math.round(
+        (Math.random() * 2 - 1) * currentMagnitude,
+      );
+      this.camera.shakeOffsetY = Math.round(
+        (Math.random() * 2 - 1) * currentMagnitude,
+      );
+    } else {
+      this.camera.shakeOffsetX = 0;
+      this.camera.shakeOffsetY = 0;
+    }
+  }
+
+  private updateAim(): void {
+    const mouseWorld = this.inputManager.getMouseWorldPosition(this.camera);
+    this.player.aimWorldX = mouseWorld.x;
+    this.player.aimWorldY = mouseWorld.y;
+
+    const dx = mouseWorld.x - this.player.x;
+    const dy = mouseWorld.y - this.player.y;
+    if (dx !== 0 || dy !== 0) {
+      this.player.aimAngle = Math.atan2(dy, dx);
+      if (Math.abs(dx) > 1) {
+        this.player.facing = dx < 0 ? "left" : "right";
+      }
+    }
+  }
+
+  private renderFrame(): void {
+    this.renderer.render({
+      stage: this.stage,
+      camera: this.camera,
+      player: this.player,
+      mouseScreen: this.inputManager.getMouseScreenPosition(),
+    });
+  }
+
+  private emitHudSnapshot(): void {
+    this.callbacks.onHudUpdate?.(this.getHudSnapshot());
+  }
+
+  private readonly handleSpecialTrigger = (): void => {
+    // Full special barrage execution is implemented in T-11.
+    if (this.isPaused || this.player.specialGauge < this.player.maxSpecialGauge) {
+      return;
+    }
+  };
+
+  private readonly handlePauseToggle = (): void => {
+    if (this.callbacks.onPauseToggle !== undefined) {
+      this.callbacks.onPauseToggle();
+      return;
+    }
+    this.togglePause();
+  };
+}
