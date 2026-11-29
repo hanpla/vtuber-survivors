@@ -1,3 +1,6 @@
+import { resolveAssetUrl } from "@/lib/asset-manifest";
+import { getPreloadedImage } from "@/lib/asset-preloader";
+
 type SpriteLoadStatus = "loading" | "loaded" | "error";
 
 type SpriteCacheEntry = {
@@ -9,7 +12,12 @@ export class SpriteCache {
   private readonly cache = new Map<string, SpriteCacheEntry>();
 
   public getReadyImage(url: string): HTMLImageElement | null {
-    const existing = this.cache.get(url);
+    const resolvedUrl = resolveAssetUrl(url);
+    if (resolvedUrl.length === 0) {
+      return null;
+    }
+
+    const existing = this.cache.get(resolvedUrl);
     if (existing !== undefined) {
       if (existing.status === "error") {
         return null;
@@ -24,6 +32,15 @@ export class SpriteCache {
       return null;
     }
 
+    const preloaded = getPreloadedImage(resolvedUrl);
+    if (preloaded !== null) {
+      this.cache.set(resolvedUrl, {
+        image: preloaded,
+        status: "loaded",
+      });
+      return preloaded;
+    }
+
     const image = new Image();
     const entry: SpriteCacheEntry = {
       image,
@@ -36,13 +53,13 @@ export class SpriteCache {
     image.onerror = () => {
       entry.status = "error";
     };
-    image.src = url;
+    image.src = resolvedUrl;
 
     if (image.complete && image.naturalWidth > 0) {
       entry.status = "loaded";
     }
 
-    this.cache.set(url, entry);
+    this.cache.set(resolvedUrl, entry);
     return entry.status === "loaded" ? image : null;
   }
 
