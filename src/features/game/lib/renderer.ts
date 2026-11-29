@@ -10,6 +10,7 @@ import type {
   ProjectileEntity,
   ResolvedLineRushDirection,
   Vec2,
+  XpGemEntity,
 } from "../types";
 import { EntityRenderer } from "./entity-renderer";
 
@@ -19,6 +20,7 @@ export type RenderSceneState = {
   player: PlayerState;
   enemies: readonly EnemyEntity[];
   projectiles: readonly ProjectileEntity[];
+  xpGems: readonly XpGemEntity[];
   damageNumbers: readonly DamageNumberEntity[];
   particles: readonly ParticleEntity[];
   specialWarnings: readonly ActiveSpecialWarning[];
@@ -90,6 +92,7 @@ export class Renderer {
       player,
       enemies,
       projectiles,
+      xpGems,
       damageNumbers,
       particles,
       specialWarnings,
@@ -139,6 +142,14 @@ export class Renderer {
         tensionAuraColor,
       );
     }
+
+    this.renderXpGems(
+      xpGems,
+      cameraLeft,
+      cameraTop,
+      camera.viewportWidth,
+      camera.viewportHeight,
+    );
 
     this.renderEnemies(
       enemies,
@@ -439,6 +450,55 @@ export class Renderer {
     this.ctx.restore();
   }
 
+  private renderXpGems(
+    xpGems: readonly XpGemEntity[],
+    cameraLeft: number,
+    cameraTop: number,
+    viewportWidth: number,
+    viewportHeight: number,
+  ): void {
+    if (xpGems.length === 0) {
+      return;
+    }
+
+    this.ctx.save();
+    for (const gem of xpGems) {
+      if (!gem.alive) {
+        continue;
+      }
+
+      const screenX = Math.round(gem.x - cameraLeft);
+      const screenY = Math.round(gem.y - cameraTop);
+      if (
+        screenX < -VIEWPORT_CULL_MARGIN ||
+        screenX > viewportWidth + VIEWPORT_CULL_MARGIN ||
+        screenY < -VIEWPORT_CULL_MARGIN ||
+        screenY > viewportHeight + VIEWPORT_CULL_MARGIN
+      ) {
+        continue;
+      }
+
+      const r = Math.max(4, Math.round(gem.radius));
+      this.ctx.fillStyle = gem.color;
+      this.ctx.strokeStyle = PIXEL_OUTLINE_COLOR;
+      this.ctx.lineWidth = 2;
+
+      this.ctx.beginPath();
+      this.ctx.moveTo(screenX, screenY - r);
+      this.ctx.lineTo(screenX + r, screenY);
+      this.ctx.lineTo(screenX, screenY + r);
+      this.ctx.lineTo(screenX - r, screenY);
+      this.ctx.closePath();
+      this.ctx.fill();
+      this.ctx.stroke();
+
+      // Tiny pixel specular glint
+      this.ctx.fillStyle = "#FFFFFF";
+      this.ctx.fillRect(screenX - 2, screenY - Math.max(2, Math.round(r * 0.45)), 2, 2);
+    }
+    this.ctx.restore();
+  }
+
   private renderEnemies(
     enemies: readonly EnemyEntity[],
     cameraLeft: number,
@@ -508,6 +568,23 @@ export class Renderer {
           projectile.color,
           projectile.accentColor,
         );
+      } else if (projectile.kind === "orbit") {
+        this.renderOrbitOrb(
+          screenX,
+          screenY,
+          projectile.radius,
+          projectile.color,
+          projectile.accentColor,
+        );
+      } else if (projectile.kind === "homing") {
+        this.renderHomingNote(
+          screenX,
+          screenY,
+          projectile.radius,
+          projectile.rotation,
+          projectile.color,
+          projectile.accentColor,
+        );
       } else {
         this.ctx.save();
         this.ctx.fillStyle = projectile.color;
@@ -568,6 +645,74 @@ export class Renderer {
       this.ctx.strokeRect(jx - 2, jy - 2, 4, 4);
     }
 
+    this.ctx.restore();
+  }
+
+  private renderOrbitOrb(
+    screenX: number,
+    screenY: number,
+    radius: number,
+    color: string,
+    accentColor: string,
+  ): void {
+    const r = Math.max(6, Math.round(radius));
+
+    this.ctx.save();
+    this.ctx.globalAlpha = 0.3;
+    this.ctx.fillStyle = accentColor;
+    this.ctx.beginPath();
+    this.ctx.arc(screenX, screenY, r + 4, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    this.ctx.globalAlpha = 1;
+    this.ctx.fillStyle = color;
+    this.ctx.strokeStyle = PIXEL_OUTLINE_COLOR;
+    this.ctx.lineWidth = 2;
+    this.ctx.beginPath();
+    this.ctx.arc(screenX, screenY, r, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    this.ctx.fillStyle = "#FFFFFF";
+    this.ctx.fillRect(screenX - 3, screenY - 3, 4, 4);
+    this.ctx.restore();
+  }
+
+  private renderHomingNote(
+    screenX: number,
+    screenY: number,
+    radius: number,
+    rotation: number,
+    color: string,
+    accentColor: string,
+  ): void {
+    const r = Math.max(6, Math.round(radius));
+
+    this.ctx.save();
+    this.ctx.translate(screenX, screenY);
+    this.ctx.rotate(rotation);
+
+    // Trailing energy tail
+    this.ctx.fillStyle = accentColor;
+    this.ctx.globalAlpha = 0.75;
+    this.ctx.fillRect(-r - 6, -2, 6, 4);
+
+    // Note head diamond-arrow
+    this.ctx.globalAlpha = 1;
+    this.ctx.fillStyle = color;
+    this.ctx.strokeStyle = PIXEL_OUTLINE_COLOR;
+    this.ctx.lineWidth = 2;
+    this.ctx.beginPath();
+    this.ctx.moveTo(r + 2, 0);
+    this.ctx.lineTo(-r + 2, -r);
+    this.ctx.lineTo(-r - 2, 0);
+    this.ctx.lineTo(-r + 2, r);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    this.ctx.fillStyle = "#FFFFFF";
+    this.ctx.fillRect(-2, -2, 3, 3);
     this.ctx.restore();
   }
 

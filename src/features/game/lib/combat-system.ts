@@ -1,6 +1,8 @@
 import { getPassiveById, getWeaponById } from "@/features/skills/registry";
 import type {
   BoomerangWeaponConfig,
+  HomingWeaponConfig,
+  OrbitWeaponConfig,
   TensionStackRules,
 } from "@/features/skills/types";
 
@@ -97,8 +99,23 @@ export const computeEffectiveAttackSpeed = (
   return player.attackSpeed * (1 + tensionBonus);
 };
 
+const HOMING_RETRY_COOLDOWN_SECONDS = 0.12;
+
+const normalizeAngleDelta = (delta: number): number => {
+  let result = delta;
+  while (result > Math.PI) {
+    result -= Math.PI * 2;
+  }
+  while (result < -Math.PI) {
+    result += Math.PI * 2;
+  }
+  return result;
+};
+
 export class CombatSystem {
   private readonly weaponCooldowns = new Map<string, number>();
+  private readonly orbitAngles = new Map<string, number>();
+  private readonly orbitWeaponLevels = new Map<string, number>();
   private nextEntityId = 1;
 
   public update(context: CombatUpdateContext): void {
@@ -128,9 +145,10 @@ export class CombatSystem {
       player,
       weapons,
       effectiveAttackSpeed,
+      enemies,
       projectiles,
     );
-    this.updateProjectiles(dt, player, projectiles);
+    this.updateProjectiles(dt, player, enemies, projectiles);
     this.resolveProjectileEnemyCollisions(
       player,
       projectiles,
@@ -212,6 +230,8 @@ export class CombatSystem {
 
   public reset(): void {
     this.weaponCooldowns.clear();
+    this.orbitAngles.clear();
+    this.orbitWeaponLevels.clear();
   }
 
   private allocateId(): number {
@@ -251,11 +271,17 @@ export class CombatSystem {
     player: PlayerState,
     weapons: readonly InventorySlotSnapshot[],
     effectiveAttackSpeed: number,
+    enemies: readonly EnemyEntity[],
     projectiles: ProjectileEntity[],
   ): void {
     for (const slot of weapons) {
       const config = getWeaponById(slot.id);
-      if (config === undefined || config.kind !== "boomerang") {
+      if (config === undefined) {
+        continue;
+      }
+
+      if (config.kind === "orbit") {
+        this.syncOrbitWeapon(dt, player, config, slot.level, projectiles);
         continue;
       }
 
@@ -263,7 +289,12 @@ export class CombatSystem {
         this.weaponCooldowns.get(slot.id) ?? INITIAL_WEAPON_DELAY_SECONDS;
       const nextCooldown = currentCooldown - dt * effectiveAttackSpeed;
 
-      if (nextCooldown <= 0) {
+      if (nextCooldown > 0) {
+        this.weaponCooldowns.set(slot.id, nextCooldown);
+        continue;
+      }
+
+      if (config.kind === "boomerang") {
         const levelIndex = Math.max(
           0,
           Math.min(config.levels.length - 1, slot.level - 1),
@@ -273,10 +304,203 @@ export class CombatSystem {
           this.fireBoomerangWeapon(player, config, spec, projectiles);
           this.weaponCooldowns.set(slot.id, spec.cooldownSeconds);
         }
-      } else {
-        this.weaponCooldowns.set(slot.id, nextCooldown);
+        continue;
+      }
+
+      if (config.kind === "homing") {
+        const levelIndex = Math.max(
+          0,
+          Math.min(config.levels.length - 1, slot.level - 1),
+        );
+        const spec = config.levels[levelIndex];
+        if (spec !== undefined) {
+          const didFire = this.fireHomingWeapon(
+            player,
+            config,
+            spec,
+            enemies,
+            projectiles,
+          );
+          this.weaponCooldowns.set(
+            slot.id,
+            didFire ? spec.cooldownSeconds : HOMING_RETRY_COOLDOWN_SECONDS,
+          );
+        }
       }
     }
+  }
+
+  private syncOrbitWeapon(
+    dt: number,
+    player: PlayerState,
+    config: OrbitWeaponConfig,
+    level: number,
+    projectiles: ProjectileEntity[],
+  ): void {
+    const levelIndex = Math.max(
+      0,
+      Math.min(config.levels.length - 1, level - 1),
+    );
+    const spec = config.levels[levelIndex];
+    if (spec === undefined) {
+      return;
+    }
+
+    const baseAngle =
+      (this.orbitAngles.get(config.id) ?? 0) + spec.orbitSpeedRadPerSec * dt;
+    this.orbitAngles.set(config.id, baseAngle % (Math.PI * 2));
+
+    const previousLevel = this.orbitWeaponLevels.get(config.id);
+    let existingCount = 0;
+    for (const projectile of projectiles) {
+      if (
+        projectile.alive &&
+        projectile.kind === "orbit" &&
+        projectile.weaponId === config.id
+      ) {
+        existingCount += 1;
+      }
+    }
+
+    if (previousLevel !== level || existingCount !== spec.orbCount) {
+      for (const projectile of projectiles) {
+        if (projectile.kind === "orbit" && projectile.weaponId === config.id) {
+          projectile.alive = false;
+        }
+      }
+
+      const radius = Math.round(config.orbRadius * spec.sizeMultiplier);
+      for (let i = 0; i < spec.orbCount; i += 1) {
+        const angle = baseAngle + (Math.PI * 2 * i) / spec.orbCount;
+        const { damage, isCrit } = this.rollDamage(spec.damage, player);
+        projectiles.push({
+          id: this.allocateId(),
+          weaponId: config.id,
+          kind: "orbit",
+          x: player.x + Math.cos(angle) * spec.orbitRadius,
+          y: player.y + Math.sin(angle) * spec.orbitRadius,
+          vx: -Math.sin(angle) * spec.orbitSpeedRadPerSec * spec.orbitRadius,
+          vy: Math.cos(angle) * spec.orbitSpeedRadPerSec * spec.orbitRadius,
+          radius,
+          rotation: angle,
+          damage,
+          isCrit,
+          age: 0,
+          maxLifetime: Number.POSITIVE_INFINITY,
+          hitCooldownSeconds: config.hitCooldownSeconds,
+          orbitIndex: i,
+          orbitCount: spec.orbCount,
+          orbitRadius: spec.orbitRadius,
+          orbitSpeedRadPerSec: spec.orbitSpeedRadPerSec,
+          hitCooldowns: new Map<number, number>(),
+          color: config.icon.color,
+          accentColor: config.icon.accentColor,
+          alive: true,
+        });
+      }
+
+      this.orbitWeaponLevels.set(config.id, level);
+      return;
+    }
+
+    // Update live position and attackPower-scaled damage for active orbs
+    const scaledDamage = Math.max(1, Math.round(spec.damage * player.attackPower));
+    for (const projectile of projectiles) {
+      if (
+        !projectile.alive ||
+        projectile.kind !== "orbit" ||
+        projectile.weaponId !== config.id
+      ) {
+        continue;
+      }
+
+      const index = projectile.orbitIndex ?? 0;
+      const count = Math.max(1, projectile.orbitCount ?? spec.orbCount);
+      const angle = baseAngle + (Math.PI * 2 * index) / count;
+      const orbitRadius = projectile.orbitRadius ?? spec.orbitRadius;
+      const angularSpeed =
+        projectile.orbitSpeedRadPerSec ?? spec.orbitSpeedRadPerSec;
+
+      projectile.x = player.x + Math.cos(angle) * orbitRadius;
+      projectile.y = player.y + Math.sin(angle) * orbitRadius;
+      projectile.vx = -Math.sin(angle) * angularSpeed * orbitRadius;
+      projectile.vy = Math.cos(angle) * angularSpeed * orbitRadius;
+      projectile.rotation = angle;
+      projectile.damage = scaledDamage;
+      projectile.isCrit = false;
+    }
+  }
+
+  private fireHomingWeapon(
+    player: PlayerState,
+    config: HomingWeaponConfig,
+    spec: HomingWeaponConfig["levels"][number],
+    enemies: readonly EnemyEntity[],
+    projectiles: ProjectileEntity[],
+  ): boolean {
+    const maxDistSq = config.searchRadius * config.searchRadius;
+    const nearby: Array<{ enemy: EnemyEntity; distSq: number }> = [];
+
+    for (const enemy of enemies) {
+      if (!enemy.alive) {
+        continue;
+      }
+      const dx = enemy.x - player.x;
+      const dy = enemy.y - player.y;
+      const distSq = dx * dx + dy * dy;
+      if (distSq <= maxDistSq) {
+        nearby.push({ enemy, distSq });
+      }
+    }
+
+    if (nearby.length === 0) {
+      return false;
+    }
+
+    nearby.sort((a, b) => a.distSq - b.distSq);
+
+    const count = Math.max(1, spec.projectileCount);
+    const radius = Math.round(config.projectileRadius * spec.sizeMultiplier);
+
+    for (let i = 0; i < count; i += 1) {
+      const targetEntry = nearby[i % nearby.length];
+      if (targetEntry === undefined) {
+        continue;
+      }
+      const target = targetEntry.enemy;
+      const baseAngle = Math.atan2(target.y - player.y, target.x - player.x);
+      const spreadOffset =
+        count > 1 && nearby.length === 1
+          ? (i - (count - 1) * 0.5) * 0.22
+          : 0;
+      const launchAngle = baseAngle + spreadOffset;
+      const { damage, isCrit } = this.rollDamage(spec.damage, player);
+
+      projectiles.push({
+        id: this.allocateId(),
+        weaponId: config.id,
+        kind: "homing",
+        x: player.x,
+        y: player.y,
+        vx: Math.cos(launchAngle) * spec.projectileSpeed,
+        vy: Math.sin(launchAngle) * spec.projectileSpeed,
+        radius,
+        rotation: launchAngle,
+        damage,
+        isCrit,
+        age: 0,
+        maxLifetime: config.maxLifetimeSeconds,
+        speed: spec.projectileSpeed,
+        turnRateRadPerSec: config.turnRateRadPerSec,
+        searchRadius: config.searchRadius,
+        hitCooldowns: new Map<number, number>(),
+        color: config.icon.color,
+        accentColor: config.icon.accentColor,
+        alive: true,
+      });
+    }
+
+    return true;
   }
 
   private fireBoomerangWeapon(
@@ -340,6 +564,7 @@ export class CombatSystem {
   private updateProjectiles(
     dt: number,
     player: PlayerState,
+    enemies: readonly EnemyEntity[],
     projectiles: ProjectileEntity[],
   ): void {
     for (const projectile of projectiles) {
@@ -348,7 +573,10 @@ export class CombatSystem {
       }
 
       projectile.age += dt;
-      if (projectile.age >= projectile.maxLifetime) {
+      if (
+        projectile.kind !== "orbit" &&
+        projectile.age >= projectile.maxLifetime
+      ) {
         projectile.alive = false;
         continue;
       }
@@ -365,8 +593,55 @@ export class CombatSystem {
 
       if (projectile.kind === "boomerang") {
         this.updateBoomerangProjectile(dt, player, projectile);
+      } else if (projectile.kind === "homing") {
+        this.updateHomingProjectile(dt, enemies, projectile);
       }
     }
+  }
+
+  private updateHomingProjectile(
+    dt: number,
+    enemies: readonly EnemyEntity[],
+    projectile: ProjectileEntity,
+  ): void {
+    const speed = projectile.speed ?? Math.hypot(projectile.vx, projectile.vy);
+    const turnRate = projectile.turnRateRadPerSec ?? 6.5;
+    const searchRadius = projectile.searchRadius ?? 420;
+    const maxDistSq = searchRadius * searchRadius;
+
+    let nearestEnemy: EnemyEntity | null = null;
+    let nearestDistSq = maxDistSq;
+
+    for (const enemy of enemies) {
+      if (!enemy.alive) {
+        continue;
+      }
+      const dx = enemy.x - projectile.x;
+      const dy = enemy.y - projectile.y;
+      const distSq = dx * dx + dy * dy;
+      if (distSq < nearestDistSq) {
+        nearestDistSq = distSq;
+        nearestEnemy = enemy;
+      }
+    }
+
+    let heading = Math.atan2(projectile.vy, projectile.vx);
+    if (nearestEnemy !== null) {
+      const targetAngle = Math.atan2(
+        nearestEnemy.y - projectile.y,
+        nearestEnemy.x - projectile.x,
+      );
+      const delta = normalizeAngleDelta(targetAngle - heading);
+      const maxTurn = turnRate * dt;
+      const clampedDelta = Math.max(-maxTurn, Math.min(maxTurn, delta));
+      heading += clampedDelta;
+    }
+
+    projectile.vx = Math.cos(heading) * speed;
+    projectile.vy = Math.sin(heading) * speed;
+    projectile.rotation = heading;
+    projectile.x += projectile.vx * dt;
+    projectile.y += projectile.vy * dt;
   }
 
   private updateBoomerangProjectile(
@@ -514,6 +789,11 @@ export class CombatSystem {
           );
           this.applyKillToTension(player, tensionRules);
           onEnemyKilled(enemy);
+        }
+
+        if (projectile.kind === "homing") {
+          projectile.alive = false;
+          break;
         }
       }
     }

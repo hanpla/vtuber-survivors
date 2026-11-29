@@ -115,6 +115,13 @@ export type ProjectileEntity = {
   maxRange?: number;
   hitCooldownSeconds?: number;
   returnCatchRadius?: number;
+  orbitIndex?: number;
+  orbitCount?: number;
+  orbitRadius?: number;
+  orbitSpeedRadPerSec?: number;
+  speed?: number;
+  turnRateRadPerSec?: number;
+  searchRadius?: number;
   hitCooldowns: Map<number, number>;
   color: string;
   accentColor: string;
