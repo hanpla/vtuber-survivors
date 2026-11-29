@@ -13,13 +13,16 @@ export const TENSION_UP_PASSIVE: PassiveConfig = {
     label: "UP",
   },
   levelUpSummary: "처치당 공속 +1.5%, 이속 +1.0% (최대 20스택)",
-  tensionRules: {
-    maxStacks: 20,
-    attackSpeedBonusPerStack: 0.015,
-    moveSpeedBonusPerStack: 0.01,
-    decayDelaySeconds: 3.0,
-    decayIntervalSeconds: 0.5,
-    auraColor: "#F5B700",
+  specialEffect: {
+    kind: "tension_stack",
+    rules: {
+      maxStacks: 20,
+      attackSpeedBonusPerStack: 0.015,
+      moveSpeedBonusPerStack: 0.01,
+      decayDelaySeconds: 3.0,
+      decayIntervalSeconds: 0.5,
+      auraColor: "#F5B700",
+    },
   },
 };
 

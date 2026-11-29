@@ -1,5 +1,8 @@
 import type { CharacterConfig } from "@/features/characters/types";
-import type { SpecialConfig } from "@/features/skills/types";
+import type {
+  BarrageSpecialConfig,
+  SpecialConfig,
+} from "@/features/skills/types";
 
 import type {
   PlayerState,
@@ -96,8 +99,10 @@ export class SpecialSystem {
       MIN_SPECIAL_CUT_IN_UI_SECONDS,
       this.specialConfig.cutInDurationSeconds + SPECIAL_CUT_IN_UI_TAIL_SECONDS,
     );
-    this.barrageRemaining = this.specialConfig.barrage.durationSeconds;
-    this.barrageSpawnTimer = 0;
+    if (this.specialConfig.kind === "barrage") {
+      this.barrageRemaining = this.specialConfig.barrage.durationSeconds;
+      this.barrageSpawnTimer = 0;
+    }
 
     callbacks.onTimeScaleChange(this.specialConfig.cutInTimeScale);
     callbacks.onSpecialCutIn?.({
@@ -149,8 +154,26 @@ export class SpecialSystem {
       return;
     }
 
-    // Barrage phase: rain bombs around the live mouse cursor world position
-    const { barrage } = this.specialConfig;
+    // Active special execution dispatched by SpecialConfig.kind
+    if (this.specialConfig.kind === "barrage") {
+      this.updateBarragePhase(
+        scaledDt,
+        player,
+        barrageStrikes,
+        this.specialConfig,
+        onHudDirty,
+      );
+    }
+  }
+
+  private updateBarragePhase(
+    scaledDt: number,
+    player: PlayerState,
+    barrageStrikes: SpecialBarrageStrikeEntity[],
+    special: BarrageSpecialConfig,
+    onHudDirty: () => void,
+  ): void {
+    const { barrage } = special;
     this.barrageRemaining = Math.max(0, this.barrageRemaining - scaledDt);
     this.barrageSpawnTimer -= scaledDt;
 
@@ -161,12 +184,7 @@ export class SpecialSystem {
       const targetX = player.aimWorldX + Math.cos(angle) * radius;
       const targetY = player.aimWorldY + Math.sin(angle) * radius;
 
-      this.spawnBarrageStrike(
-        barrageStrikes,
-        targetX,
-        targetY,
-        this.specialConfig,
-      );
+      this.spawnBarrageStrike(barrageStrikes, targetX, targetY, special);
     }
 
     if (this.barrageRemaining <= 0) {
@@ -219,7 +237,7 @@ export class SpecialSystem {
     barrageStrikes: SpecialBarrageStrikeEntity[],
     targetX: number,
     targetY: number,
-    special: SpecialConfig,
+    special: BarrageSpecialConfig,
   ): void {
     const { barrage, icon } = special;
     barrageStrikes.push({
@@ -228,7 +246,7 @@ export class SpecialSystem {
       targetY,
       startY: targetY - BARRAGE_FALL_HEIGHT,
       impactRadius: barrage.impactRadius,
-      damageMultiplier: barrage.damageMultiplier,
+      baseDamage: barrage.baseDamage,
       knockbackForce: barrage.knockbackForce,
       elapsedSeconds: 0,
       telegraphSeconds: barrage.telegraphSeconds,

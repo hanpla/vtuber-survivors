@@ -43,6 +43,9 @@ export const BONUS_CARD_POOL: readonly FallbackBonusCardConfig[] =
 export const getWeaponById = (id: string): WeaponConfig | undefined =>
   WEAPON_MAP.get(id);
 
+export const getWeaponMaxLevel = (weapon: WeaponConfig): number =>
+  weapon.levels.length;
+
 export const getPassiveById = (id: string): PassiveConfig | undefined =>
   PASSIVE_MAP.get(id);
 

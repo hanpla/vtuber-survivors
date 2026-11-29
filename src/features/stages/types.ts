@@ -14,10 +14,13 @@ export type EnemyVisualConfig = {
   spriteConfig?: SpriteAnimationConfig;
 };
 
+export type EnemyAiKind = "chase" | "line_rush" | "circle_siege";
+
 export type EnemyConfig = {
   id: string;
   name: string;
   description: string;
+  aiKind: EnemyAiKind;
   radius: number;
   maxHp: number;
   moveSpeed: number;
@@ -54,22 +57,35 @@ export type SpecialWaveStatMultiplier = {
   damage?: number;
 };
 
-export type SpecialWavePatternParams = {
+export type LineRushPatternParams = {
   direction?: LineRushDirection;
   rows?: number;
+};
+
+export type CircleSiegePatternParams = {
   radius?: number;
 };
 
-export type SpecialWaveEvent = {
+type SpecialWaveEventBase = {
   triggerTime: number;
   warningLeadTime: number;
   warningText: string;
-  pattern: SpecialPatternType;
   enemyId: string;
   count: number;
   statMultiplier?: SpecialWaveStatMultiplier;
-  patternParams?: SpecialWavePatternParams;
 };
+
+export type LineRushWaveEvent = SpecialWaveEventBase & {
+  pattern: "line_rush";
+  patternParams?: LineRushPatternParams;
+};
+
+export type CircleSiegeWaveEvent = SpecialWaveEventBase & {
+  pattern: "circle_siege";
+  patternParams?: CircleSiegePatternParams;
+};
+
+export type SpecialWaveEvent = LineRushWaveEvent | CircleSiegeWaveEvent;
 
 export type StageConfig = {
   id: string;

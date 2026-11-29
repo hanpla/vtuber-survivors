@@ -3,6 +3,7 @@ import {
   getPassiveById,
   getSpecialById,
   getWeaponById,
+  getWeaponMaxLevel,
 } from "@/features/skills/registry";
 import type { SkillSlotSnapshot } from "@/features/skills/types";
 
@@ -48,7 +49,9 @@ export const createInitialPlayer = (character: CharacterConfig): PlayerState => 
     specialUses: 0,
     tensionStacks: 0,
     maxTensionStacks:
-      signaturePassive?.tensionRules?.maxStacks ?? DEFAULT_MAX_TENSION_STACKS,
+      signaturePassive?.specialEffect?.kind === "tension_stack"
+        ? signaturePassive.specialEffect.rules.maxStacks
+        : DEFAULT_MAX_TENSION_STACKS,
     tensionDecayTimer: 0,
     tensionSinceLastKill: 0,
     visual: {
@@ -73,7 +76,7 @@ export const createInitialWeapons = (
       id: signatureWeapon.id,
       name: signatureWeapon.name,
       level: 1,
-      maxLevel: signatureWeapon.maxLevel,
+      maxLevel: getWeaponMaxLevel(signatureWeapon),
       category: signatureWeapon.category,
     },
   ];

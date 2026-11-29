@@ -5,6 +5,7 @@ import {
   COMMON_WEAPON_POOL,
   getPassiveById,
   getWeaponById,
+  getWeaponMaxLevel,
 } from "@/features/skills/registry";
 import type { SkillSlotSnapshot } from "@/features/skills/types";
 
@@ -178,7 +179,7 @@ export class ProgressionSystem {
           id: config.id,
           name: config.name,
           level: 1,
-          maxLevel: config.maxLevel,
+          maxLevel: getWeaponMaxLevel(config),
           category: config.category,
         });
       }

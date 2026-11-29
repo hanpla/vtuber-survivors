@@ -6,13 +6,37 @@ import type {
 
 import type { PlayerState } from "../types";
 
+export const resolveTensionRulesForLevel = (
+  rules: TensionStackRules,
+  level: number,
+): TensionStackRules => {
+  const extraLevels = Math.max(0, level - 1);
+  if (extraLevels === 0) {
+    return rules;
+  }
+
+  return {
+    ...rules,
+    maxStacks: Math.max(
+      1,
+      Math.round(rules.maxStacks + (rules.maxStacksPerLevel ?? 0) * extraLevels),
+    ),
+    attackSpeedBonusPerStack:
+      rules.attackSpeedBonusPerStack +
+      (rules.attackSpeedBonusPerStackPerLevel ?? 0) * extraLevels,
+    moveSpeedBonusPerStack:
+      rules.moveSpeedBonusPerStack +
+      (rules.moveSpeedBonusPerStackPerLevel ?? 0) * extraLevels,
+  };
+};
+
 export const findTensionRules = (
   passives: readonly SkillSlotSnapshot[],
 ): TensionStackRules | null => {
   for (const slot of passives) {
     const config = getPassiveById(slot.id);
-    if (config?.tensionRules !== undefined) {
-      return config.tensionRules;
+    if (config?.specialEffect?.kind === "tension_stack") {
+      return resolveTensionRulesForLevel(config.specialEffect.rules, slot.level);
     }
   }
   return null;

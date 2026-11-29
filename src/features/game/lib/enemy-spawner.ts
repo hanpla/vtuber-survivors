@@ -1,14 +1,15 @@
 import type {
+  CircleSiegeWaveEvent,
+  EnemyAiKind,
   EnemyConfig,
   LineRushDirection,
+  LineRushWaveEvent,
   NormalWaveSpawnEntry,
-  SpecialWaveEvent,
   SpecialWaveStatMultiplier,
 } from "@/features/stages/types";
 
 import type {
   CameraState,
-  EnemyAiKind,
   EnemyEntity,
   PlayerState,
   ResolvedLineRushDirection,
@@ -18,7 +19,7 @@ import { randomSigned } from "./math";
 const VIEWPORT_SPAWN_MARGIN = 48;
 const VIEWPORT_SPAWN_JITTER = 32;
 const LINE_RUSH_ENTRY_MARGIN = 64;
-const DEFAULT_CIRCLE_SIEGE_RADIUS = 380;
+export const DEFAULT_CIRCLE_SIEGE_RADIUS = 380;
 
 const RANDOM_RUSH_DIRECTIONS: readonly ResolvedLineRushDirection[] = [
   "left_to_right",
@@ -114,7 +115,7 @@ export const createEnemyEntity = (
   config: EnemyConfig,
   x: number,
   y: number,
-  aiKind: EnemyAiKind,
+  aiKind: EnemyAiKind = config.aiKind,
   multiplier?: SpecialWaveStatMultiplier,
 ): EnemyEntity => {
   const hpScale = multiplier?.hp ?? 1;
@@ -153,7 +154,7 @@ export const createEnemyEntity = (
 
 export const spawnLineRush = (
   config: EnemyConfig,
-  event: SpecialWaveEvent,
+  event: LineRushWaveEvent,
   direction: ResolvedLineRushDirection,
   camera: CameraState,
   enemies: EnemyEntity[],
@@ -238,7 +239,7 @@ export const spawnLineRush = (
 
 export const spawnCircleSiege = (
   config: EnemyConfig,
-  event: SpecialWaveEvent,
+  event: CircleSiegeWaveEvent,
   player: PlayerState,
   enemies: EnemyEntity[],
 ): void => {

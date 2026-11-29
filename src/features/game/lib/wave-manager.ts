@@ -21,6 +21,7 @@ import {
 import {
   computeViewportEdgeSpawn,
   createEnemyEntity,
+  DEFAULT_CIRCLE_SIEGE_RADIUS,
   pickWeightedEnemyId,
   resetEnemySpawnerIds,
   resolveLineRushDirection,
@@ -71,9 +72,10 @@ export class WaveManager {
       event,
       hasWarned: false,
       hasTriggered: false,
-      resolvedDirection: resolveLineRushDirection(
-        event.patternParams?.direction,
-      ),
+      resolvedDirection:
+        event.pattern === "line_rush"
+          ? resolveLineRushDirection(event.patternParams?.direction)
+          : "left_to_right",
     }));
   }
 
@@ -144,7 +146,7 @@ export class WaveManager {
     }
 
     const spawnPos = computeViewportEdgeSpawn(camera, config.radius);
-    enemies.push(createEnemyEntity(config, spawnPos.x, spawnPos.y, "chase"));
+    enemies.push(createEnemyEntity(config, spawnPos.x, spawnPos.y));
   }
 
   private updateSpecialEvents(context: WaveUpdateContext): void {
@@ -160,25 +162,33 @@ export class WaveManager {
 
       if (!scheduled.hasWarned && elapsedSeconds >= warningStartTime) {
         scheduled.hasWarned = true;
+        const remainingSeconds = Math.max(0, event.triggerTime - elapsedSeconds);
+        const totalDurationSeconds = Math.max(0.1, event.warningLeadTime);
+
         if (event.pattern === "line_rush") {
           scheduled.resolvedDirection = resolveLineRushDirection(
             event.patternParams?.direction,
           );
-        }
-
-        const remainingSeconds = Math.max(0, event.triggerTime - elapsedSeconds);
-        if (remainingSeconds > 0) {
+          if (remainingSeconds > 0) {
+            this.activeWarnings.push({
+              id: scheduled.id,
+              pattern: "line_rush",
+              remainingSeconds,
+              totalDurationSeconds,
+              direction: scheduled.resolvedDirection,
+              rows: event.patternParams?.rows,
+            });
+          }
+        } else if (remainingSeconds > 0) {
           this.activeWarnings.push({
             id: scheduled.id,
-            pattern: event.pattern,
+            pattern: "circle_siege",
             remainingSeconds,
-            totalDurationSeconds: Math.max(0.1, event.warningLeadTime),
-            direction:
-              event.pattern === "line_rush"
-                ? scheduled.resolvedDirection
-                : undefined,
-            rows: event.patternParams?.rows,
-            radius: event.patternParams?.radius,
+            totalDurationSeconds,
+            radius: Math.max(
+              120,
+              event.patternParams?.radius ?? DEFAULT_CIRCLE_SIEGE_RADIUS,
+            ),
           });
         }
 

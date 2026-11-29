@@ -10,6 +10,11 @@ export type SkillSlotSnapshot = {
 
 export type WeaponBehaviorKind = "boomerang" | "orbit" | "homing";
 
+export type ProjectileVisualKey =
+  | "boomerang_tambourine"
+  | "orbit_orb"
+  | "homing_note";
+
 export type SkillIconVisual = {
   color: string;
   accentColor: string;
@@ -52,8 +57,9 @@ type WeaponConfigBase = {
   name: string;
   description: string;
   category: SkillCategory;
-  maxLevel: number;
   icon: SkillIconVisual;
+  projectileVisual: ProjectileVisualKey;
+  knockbackImpulse: number;
 };
 
 export type BoomerangWeaponConfig = WeaponConfigBase & {
@@ -62,6 +68,12 @@ export type BoomerangWeaponConfig = WeaponConfigBase & {
   hitCooldownSeconds: number;
   returnCatchRadius: number;
   maxLifetimeSeconds: number;
+  projectileRadius: number;
+  launchSpeed: number;
+  minOutboundSpeed: number;
+  returnAccel: number;
+  maxReturnSpeed: number;
+  spinRadPerSec: number;
   levels: readonly BoomerangWeaponLevelSpec[];
 };
 
@@ -88,11 +100,19 @@ export type WeaponConfig =
 
 export type TensionStackRules = {
   maxStacks: number;
+  maxStacksPerLevel?: number;
   attackSpeedBonusPerStack: number;
+  attackSpeedBonusPerStackPerLevel?: number;
   moveSpeedBonusPerStack: number;
+  moveSpeedBonusPerStackPerLevel?: number;
   decayDelaySeconds: number;
   decayIntervalSeconds: number;
   auraColor: string;
+};
+
+export type PassiveSpecialEffect = {
+  kind: "tension_stack";
+  rules: TensionStackRules;
 };
 
 export type PassiveStatModifierPerLevel = {
@@ -101,6 +121,9 @@ export type PassiveStatModifierPerLevel = {
   maxHpPerLevel?: number;
   healOnUpgrade?: number;
   attackSpeedPerLevel?: number;
+  critRatePerLevel?: number;
+  critMultiplierPerLevel?: number;
+  pickupRadiusPerLevel?: number;
 };
 
 export type PassiveConfig = {
@@ -111,7 +134,7 @@ export type PassiveConfig = {
   maxLevel: number;
   icon: SkillIconVisual;
   levelUpSummary: string;
-  tensionRules?: TensionStackRules;
+  specialEffect?: PassiveSpecialEffect;
   modifiers?: PassiveStatModifierPerLevel;
 };
 
@@ -121,11 +144,11 @@ export type SpecialBarrageConfig = {
   targetScatterRadius: number;
   telegraphSeconds: number;
   impactRadius: number;
-  damageMultiplier: number;
+  baseDamage: number;
   knockbackForce: number;
 };
 
-export type SpecialConfig = {
+type SpecialConfigBase = {
   id: string;
   name: string;
   description: string;
@@ -137,8 +160,14 @@ export type SpecialConfig = {
   cutInDurationSeconds: number;
   cutInTimeScale: number;
   cutInText: string;
+};
+
+export type BarrageSpecialConfig = SpecialConfigBase & {
+  kind: "barrage";
   barrage: SpecialBarrageConfig;
 };
+
+export type SpecialConfig = BarrageSpecialConfig;
 
 export type FallbackBonusEffect =
   | { kind: "heal"; amount: number }

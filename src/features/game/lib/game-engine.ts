@@ -204,6 +204,9 @@ export class GameEngine {
         this.passives,
       );
       this.tensionRules = findTensionRules(this.passives);
+      if (this.tensionRules !== null) {
+        this.player.maxTensionStacks = this.tensionRules.maxStacks;
+      }
     }
 
     this.isLevelUpModalOpen = false;

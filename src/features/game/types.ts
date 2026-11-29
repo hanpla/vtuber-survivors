@@ -3,14 +3,21 @@ import type {
   CharacterPlaceholderShape,
 } from "@/features/characters/types";
 import type { SaveOptions } from "@/features/save/types";
-import type { SkillSlotSnapshot } from "@/features/skills/types";
 import type {
+  ProjectileVisualKey,
+  SkillSlotSnapshot,
+  WeaponBehaviorKind,
+} from "@/features/skills/types";
+import type {
+  EnemyAiKind,
   EnemyPlaceholderShape,
   LineRushDirection,
   SpecialPatternType,
   StageConfig,
 } from "@/features/stages/types";
 import type { SpriteAnimationConfig } from "@/lib/sprite-types";
+
+export type { EnemyAiKind };
 
 export type Vec2 = {
   x: number;
@@ -67,8 +74,6 @@ export type PlayerState = {
   visual: RenderableEntityVisual;
 };
 
-export type EnemyAiKind = "chase" | "line_rush" | "circle_siege";
-
 export type EnemyEntity = {
   id: number;
   configId: string;
@@ -94,12 +99,13 @@ export type EnemyEntity = {
   isAlive: boolean;
 };
 
-export type ProjectileKind = "boomerang" | "orbit" | "homing";
+export type ProjectileKind = WeaponBehaviorKind;
 
 export type ProjectileEntity = {
   id: number;
   weaponId: string;
   kind: ProjectileKind;
+  visualKey: ProjectileVisualKey;
   x: number;
   y: number;
   vx: number;
@@ -108,6 +114,9 @@ export type ProjectileEntity = {
   rotation: number;
   damage: number;
   isCrit: boolean;
+  knockbackImpulse: number;
+  rollDamageOnHit?: boolean;
+  destroyOnHit?: boolean;
   age: number;
   maxLifetime: number;
   phase?: "outbound" | "returning";
@@ -115,6 +124,11 @@ export type ProjectileEntity = {
   maxRange?: number;
   hitCooldownSeconds?: number;
   returnCatchRadius?: number;
+  launchSpeed?: number;
+  minOutboundSpeed?: number;
+  returnAccel?: number;
+  maxReturnSpeed?: number;
+  spinRadPerSec?: number;
   orbitIndex?: number;
   orbitCount?: number;
   orbitRadius?: number;
@@ -172,7 +186,7 @@ export type SpecialBarrageStrikeEntity = {
   targetY: number;
   startY: number;
   impactRadius: number;
-  damageMultiplier: number;
+  baseDamage: number;
   knockbackForce: number;
   elapsedSeconds: number;
   telegraphSeconds: number;
@@ -240,15 +254,22 @@ export type SpecialWarningPayload = {
 
 export type ResolvedLineRushDirection = Exclude<LineRushDirection, "random">;
 
-export type ActiveSpecialWarning = {
+type ActiveSpecialWarningBase = {
   id: number;
-  pattern: SpecialPatternType;
   remainingSeconds: number;
   totalDurationSeconds: number;
-  direction?: ResolvedLineRushDirection;
-  rows?: number;
-  radius?: number;
 };
+
+export type ActiveSpecialWarning =
+  | (ActiveSpecialWarningBase & {
+      pattern: "line_rush";
+      direction: ResolvedLineRushDirection;
+      rows?: number;
+    })
+  | (ActiveSpecialWarningBase & {
+      pattern: "circle_siege";
+      radius: number;
+    });
 
 export type SpecialCutInPayload = {
   characterId: string;

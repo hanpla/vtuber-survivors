@@ -151,7 +151,7 @@ export const renderSpecialWarnings = (
     if (warning.pattern === "line_rush") {
       renderLineRushWarning(
         ctx,
-        warning.direction ?? "left_to_right",
+        warning.direction,
         warning.rows,
         viewportWidth,
         viewportHeight,
@@ -162,7 +162,7 @@ export const renderSpecialWarnings = (
         ctx,
         playerScreenX,
         playerScreenY,
-        warning.radius ?? 380,
+        warning.radius,
         pulse,
       );
     }

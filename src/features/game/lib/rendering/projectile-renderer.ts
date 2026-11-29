@@ -1,3 +1,5 @@
+import type { ProjectileVisualKey } from "@/features/skills/types";
+
 import type { ProjectileEntity } from "../../types";
 import type { ViewportBounds } from "./canvas-helpers";
 import {
@@ -127,6 +129,48 @@ const renderHomingNote = (
   ctx.restore();
 };
 
+type ProjectileRenderFn = (
+  ctx: CanvasRenderingContext2D,
+  screenX: number,
+  screenY: number,
+  projectile: ProjectileEntity,
+) => void;
+
+const PROJECTILE_RENDERERS: Record<ProjectileVisualKey, ProjectileRenderFn> = {
+  boomerang_tambourine: (ctx, screenX, screenY, projectile) => {
+    renderBoomerangTambourine(
+      ctx,
+      screenX,
+      screenY,
+      projectile.radius,
+      projectile.rotation,
+      projectile.color,
+      projectile.accentColor,
+    );
+  },
+  orbit_orb: (ctx, screenX, screenY, projectile) => {
+    renderOrbitOrb(
+      ctx,
+      screenX,
+      screenY,
+      projectile.radius,
+      projectile.color,
+      projectile.accentColor,
+    );
+  },
+  homing_note: (ctx, screenX, screenY, projectile) => {
+    renderHomingNote(
+      ctx,
+      screenX,
+      screenY,
+      projectile.radius,
+      projectile.rotation,
+      projectile.color,
+      projectile.accentColor,
+    );
+  },
+};
+
 export const renderProjectiles = (
   ctx: CanvasRenderingContext2D,
   projectiles: readonly ProjectileEntity[],
@@ -143,45 +187,11 @@ export const renderProjectiles = (
       continue;
     }
 
-    if (projectile.kind === "boomerang") {
-      renderBoomerangTambourine(
-        ctx,
-        screenX,
-        screenY,
-        projectile.radius,
-        projectile.rotation,
-        projectile.color,
-        projectile.accentColor,
-      );
-    } else if (projectile.kind === "orbit") {
-      renderOrbitOrb(
-        ctx,
-        screenX,
-        screenY,
-        projectile.radius,
-        projectile.color,
-        projectile.accentColor,
-      );
-    } else if (projectile.kind === "homing") {
-      renderHomingNote(
-        ctx,
-        screenX,
-        screenY,
-        projectile.radius,
-        projectile.rotation,
-        projectile.color,
-        projectile.accentColor,
-      );
-    } else {
-      ctx.save();
-      ctx.fillStyle = projectile.color;
-      ctx.strokeStyle = PIXEL_OUTLINE_COLOR;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(screenX, screenY, Math.round(projectile.radius), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
+    PROJECTILE_RENDERERS[projectile.visualKey](
+      ctx,
+      screenX,
+      screenY,
+      projectile,
+    );
   }
 };

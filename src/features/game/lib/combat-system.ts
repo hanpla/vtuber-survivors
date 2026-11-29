@@ -33,7 +33,6 @@ const PLAYER_INVINCIBLE_SECONDS = 0.4;
 const PLAYER_HIT_FLASH_SECONDS = 0.12;
 const PLAYER_HIT_SHAKE_INTENSITY = 5;
 const PLAYER_HIT_SHAKE_DURATION = 0.16;
-const PROJECTILE_KNOCKBACK_IMPULSE = 14;
 
 const BARRAGE_KNOCKBACK_DISPLACEMENT_SCALE = 0.16;
 const BARRAGE_IMPACT_SHAKE_INTENSITY = 3.2;
@@ -149,7 +148,7 @@ export class CombatSystem {
         continue;
       }
 
-      const { damage, isCrit } = rollDamage(strike.damageMultiplier, player);
+      const { damage, isCrit } = rollDamage(strike.baseDamage, player);
       this.applyDamageToEnemy(context, {
         enemy,
         damage,
@@ -274,7 +273,7 @@ export class CombatSystem {
 
         projectile.hitCooldowns.set(enemy.id, hitCooldown);
         const hitRoll =
-          projectile.kind === "orbit"
+          projectile.rollDamageOnHit === true
             ? rollDamage(projectile.damage, player)
             : { damage: projectile.damage, isCrit: projectile.isCrit };
 
@@ -284,10 +283,10 @@ export class CombatSystem {
           isCrit: hitRoll.isCrit,
           knockbackDirX: projectile.vx,
           knockbackDirY: projectile.vy,
-          knockbackDistance: PROJECTILE_KNOCKBACK_IMPULSE,
+          knockbackDistance: projectile.knockbackImpulse,
         });
 
-        if (projectile.kind === "homing") {
+        if (projectile.destroyOnHit === true) {
           projectile.isAlive = false;
           break;
         }
