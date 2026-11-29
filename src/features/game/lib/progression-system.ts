@@ -6,16 +6,15 @@ import {
   getPassiveById,
   getWeaponById,
 } from "@/features/skills/registry";
+import type { SkillSlotSnapshot } from "@/features/skills/types";
 
+import { MAX_PASSIVE_SLOTS, MAX_WEAPON_SLOTS } from "../constants";
 import type {
-  InventorySlotSnapshot,
   LevelUpChoiceItem,
   PlayerState,
   XpGemEntity,
 } from "../types";
-
-export const MAX_WEAPON_SLOTS = 5;
-export const MAX_PASSIVE_SLOTS = 5;
+import { distanceSq, randomSigned } from "./math";
 
 const LEVEL_UP_CHOICE_COUNT = 3;
 const XP_MAGNET_SPEED = 480;
@@ -81,9 +80,7 @@ export class ProgressionSystem {
         if (candidate === undefined || !candidate.alive || candidate.isMagnetized) {
           continue;
         }
-        const dx = candidate.x - x;
-        const dy = candidate.y - y;
-        const distSq = dx * dx + dy * dy;
+        const distSq = distanceSq(candidate.x, candidate.y, x, y);
         if (distSq < nearestDistSq) {
           nearestDistSq = distSq;
           nearest = candidate;
@@ -99,8 +96,8 @@ export class ProgressionSystem {
     }
 
     const appearance = resolveXpGemAppearance(value);
-    const scatterX = (Math.random() * 2 - 1) * XP_GEM_SCATTER_RADIUS;
-    const scatterY = (Math.random() * 2 - 1) * XP_GEM_SCATTER_RADIUS;
+    const scatterX = randomSigned() * XP_GEM_SCATTER_RADIUS;
+    const scatterY = randomSigned() * XP_GEM_SCATTER_RADIUS;
 
     xpGems.push({
       id: this.allocateGemId(),
@@ -167,8 +164,8 @@ export class ProgressionSystem {
   }
 
   public generateChoices(
-    weapons: readonly InventorySlotSnapshot[],
-    passives: readonly InventorySlotSnapshot[],
+    weapons: readonly SkillSlotSnapshot[],
+    passives: readonly SkillSlotSnapshot[],
   ): LevelUpChoiceItem[] {
     const candidates: LevelUpChoiceItem[] = [];
     const ownedWeaponIds = new Set(weapons.map((slot) => slot.id));
@@ -286,8 +283,8 @@ export class ProgressionSystem {
     choice: LevelUpChoiceItem,
     player: PlayerState,
     baseStats: CharacterBaseStats,
-    weapons: InventorySlotSnapshot[],
-    passives: InventorySlotSnapshot[],
+    weapons: SkillSlotSnapshot[],
+    passives: SkillSlotSnapshot[],
   ): void {
     if (choice.kind === "weapon") {
       const existing = weapons.find((slot) => slot.id === choice.id);
@@ -351,7 +348,7 @@ export class ProgressionSystem {
   public recomputePlayerStats(
     player: PlayerState,
     baseStats: CharacterBaseStats,
-    passives: readonly InventorySlotSnapshot[],
+    passives: readonly SkillSlotSnapshot[],
   ): void {
     let attackPowerBonus = this.bonusAttackPower;
     let moveSpeedBonus = 0;

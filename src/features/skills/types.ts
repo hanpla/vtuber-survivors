@@ -1,5 +1,13 @@
 export type SkillCategory = "signature" | "common";
 
+export type SkillSlotSnapshot = {
+  id: string;
+  name: string;
+  level: number;
+  maxLevel: number;
+  category: SkillCategory;
+};
+
 export type WeaponBehaviorKind = "boomerang" | "orbit" | "homing";
 
 export type SkillIconVisual = {

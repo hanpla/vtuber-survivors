@@ -1,12 +1,4 @@
-import type { SkillCategory } from "@/features/skills/types";
-
-export type ResultLoadoutSlot = {
-  id: string;
-  name: string;
-  level: number;
-  maxLevel: number;
-  category: SkillCategory;
-};
+import type { SkillSlotSnapshot } from "@/features/skills/types";
 
 export type CompletedRunData = {
   stageId: string;
@@ -16,8 +8,8 @@ export type CompletedRunData = {
   kills: number;
   level: number;
   specialUses: number;
-  weapons: readonly ResultLoadoutSlot[];
-  passives: readonly ResultLoadoutSlot[];
+  weapons: readonly SkillSlotSnapshot[];
+  passives: readonly SkillSlotSnapshot[];
   isNewRecord: boolean;
   previousBestSurvivalSeconds: number;
 };

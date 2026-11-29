@@ -1,4 +1,4 @@
-import type { SpriteAnimationKey } from "@/features/characters/types";
+import type { SpriteAnimationKey } from "@/lib/sprite-types";
 
 import type {
   EntityAnimState,

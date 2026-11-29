@@ -1,19 +1,4 @@
-export type EnemySpriteAnimationKey = "idle" | "walk" | "special";
-
-export type EnemySpriteAnimationTrack = {
-  row: number;
-  frames: number;
-  fps: number;
-  loop: boolean;
-};
-
-export type EnemySpriteAnimationConfig = {
-  sheetUrl: string;
-  frameWidth: number;
-  frameHeight: number;
-  scale: number;
-  animations: Record<EnemySpriteAnimationKey, EnemySpriteAnimationTrack>;
-};
+import type { SpriteAnimationConfig } from "@/lib/sprite-types";
 
 export type EnemyPlaceholderShape =
   | "circle"
@@ -26,7 +11,7 @@ export type EnemyVisualConfig = {
   placeholderColor: string;
   placeholderShape: EnemyPlaceholderShape;
   strokeColor?: string;
-  spriteConfig?: EnemySpriteAnimationConfig;
+  spriteConfig?: SpriteAnimationConfig;
 };
 
 export type EnemyConfig = {

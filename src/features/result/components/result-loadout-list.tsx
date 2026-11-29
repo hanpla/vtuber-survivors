@@ -1,23 +1,25 @@
 import { PixelPanel } from "@/components/common/pixel-panel";
 import { getPassiveById, getWeaponById } from "@/features/skills/registry";
-import type { SkillIconVisual } from "@/features/skills/types";
+import type {
+  SkillIconVisual,
+  SkillSlotSnapshot,
+} from "@/features/skills/types";
 
-import type { ResultLoadoutSlot } from "../types";
 import styles from "./result-loadout-list.module.css";
 
 export type ResultLoadoutListProps = {
-  weapons: readonly ResultLoadoutSlot[];
-  passives: readonly ResultLoadoutSlot[];
+  weapons: readonly SkillSlotSnapshot[];
+  passives: readonly SkillSlotSnapshot[];
 };
 
 type LoadoutSectionProps = {
   title: string;
-  items: readonly ResultLoadoutSlot[];
+  items: readonly SkillSlotSnapshot[];
   kind: "weapon" | "passive";
 };
 
 const resolveSkillIcon = (
-  slot: ResultLoadoutSlot,
+  slot: SkillSlotSnapshot,
   kind: "weapon" | "passive",
 ): SkillIconVisual | undefined => {
   if (kind === "weapon") {

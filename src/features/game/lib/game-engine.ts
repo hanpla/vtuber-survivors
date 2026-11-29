@@ -5,7 +5,10 @@ import {
   getSpecialById,
   getWeaponById,
 } from "@/features/skills/registry";
-import type { SpecialConfig } from "@/features/skills/types";
+import type {
+  SkillSlotSnapshot,
+  SpecialConfig,
+} from "@/features/skills/types";
 import type { StageConfig } from "@/features/stages/types";
 
 import type {
@@ -15,13 +18,13 @@ import type {
   GameEngineCallbacks,
   GameEngineConfig,
   HudSnapshot,
-  InventorySlotSnapshot,
   LevelUpChoiceItem,
   ParticleEntity,
   PlayerState,
   ProjectileEntity,
   RunResult,
   SpecialBarrageStrikeEntity,
+  SpecialWarningPayload,
   XpGemEntity,
 } from "../types";
 import {
@@ -30,6 +33,7 @@ import {
   findTensionRules,
 } from "./combat-system";
 import { InputManager } from "./input-manager";
+import { clamp, compactInPlace, randomSigned } from "./math";
 import { computeRequiredXp, ProgressionSystem } from "./progression-system";
 import { Renderer } from "./renderer";
 import { SpatialGrid } from "./spatial-grid";
@@ -42,20 +46,11 @@ const PLAYER_DEFAULT_RADIUS = 16;
 const DEFAULT_MAX_SPECIAL_GAUGE = 100;
 const DEFAULT_MAX_TENSION_STACKS = 20;
 const DEFAULT_TENSION_AURA_COLOR = "#F5B700";
+const MIN_SPECIAL_WARNING_UI_SECONDS = 0.2;
+const MIN_SPECIAL_CUT_IN_UI_SECONDS = 0.85;
+const SPECIAL_CUT_IN_UI_TAIL_SECONDS = 0.45;
 
-const compactAlive = <T extends { alive: boolean }>(items: T[]): void => {
-  let writeIndex = 0;
-  for (let readIndex = 0; readIndex < items.length; readIndex += 1) {
-    const item = items[readIndex];
-    if (item !== undefined && item.alive) {
-      if (writeIndex !== readIndex) {
-        items[writeIndex] = item;
-      }
-      writeIndex += 1;
-    }
-  }
-  items.length = writeIndex;
-};
+const isEntityAlive = (entity: { alive: boolean }): boolean => entity.alive;
 
 const createInitialPlayer = (character: CharacterConfig): PlayerState => {
   const special = getSpecialById(character.specialId);
@@ -106,7 +101,7 @@ const createInitialPlayer = (character: CharacterConfig): PlayerState => {
 
 const createInitialWeapons = (
   character: CharacterConfig,
-): InventorySlotSnapshot[] => {
+): SkillSlotSnapshot[] => {
   const signatureWeapon = getWeaponById(character.signatureWeaponId);
   if (signatureWeapon === undefined) {
     return [];
@@ -125,7 +120,7 @@ const createInitialWeapons = (
 
 const createInitialPassives = (
   character: CharacterConfig,
-): InventorySlotSnapshot[] => {
+): SkillSlotSnapshot[] => {
   const signaturePassive = getPassiveById(character.signaturePassiveId);
   if (signaturePassive === undefined) {
     return [];
@@ -157,8 +152,8 @@ export class GameEngine {
   private options: SaveOptions;
   private readonly player: PlayerState;
   private readonly camera: CameraState;
-  private readonly weapons: InventorySlotSnapshot[];
-  private readonly passives: InventorySlotSnapshot[];
+  private readonly weapons: SkillSlotSnapshot[];
+  private readonly passives: SkillSlotSnapshot[];
 
   private readonly enemies: EnemyEntity[] = [];
   private readonly projectiles: ProjectileEntity[] = [];
@@ -172,6 +167,8 @@ export class GameEngine {
   private timeScale = 1;
   private isSpecialActive = false;
   private specialCutInRemaining = 0;
+  private specialCutInUiRemaining = 0;
+  private specialWarningRemaining = 0;
   private specialBarrageRemaining = 0;
   private specialBarrageSpawnTimer = 0;
   private isRunning = false;
@@ -204,6 +201,12 @@ export class GameEngine {
     this.player = createInitialPlayer(config.character);
     this.weapons = createInitialWeapons(config.character);
     this.passives = createInitialPassives(config.character);
+    this.progressionSystem.recomputePlayerStats(
+      this.player,
+      config.character.baseStats,
+      this.passives,
+    );
+    this.player.hp = this.player.maxHp;
 
     const rect = config.canvas.getBoundingClientRect();
     const initialWidth = Math.max(1, Math.round(rect.width || window.innerWidth));
@@ -393,7 +396,7 @@ export class GameEngine {
 
     const rawDt = (now - this.lastFrameTime) / 1000;
     this.lastFrameTime = now;
-    const clampedDt = Math.min(Math.max(rawDt, 0), MAX_DT_SECONDS);
+    const clampedDt = clamp(rawDt, 0, MAX_DT_SECONDS);
 
     if (!this.isPaused) {
       const scaledDt = clampedDt * this.timeScale;
@@ -415,6 +418,7 @@ export class GameEngine {
     this.updateCamera(unscaledDt);
     this.updateAim();
     this.updateSpecial(unscaledDt, scaledDt);
+    this.updateOverlayTimers(unscaledDt, scaledDt);
 
     this.waveManager.update({
       dt: scaledDt,
@@ -423,7 +427,7 @@ export class GameEngine {
       camera: this.camera,
       enemies: this.enemies,
       enemyGrid: this.enemyGrid,
-      onSpecialWarning: this.callbacks.onSpecialWarning,
+      onSpecialWarning: this.handleSpecialWarning,
     });
 
     this.updateEnemyTimers(scaledDt);
@@ -451,12 +455,12 @@ export class GameEngine {
       this.xpGems,
     );
 
-    compactAlive(this.enemies);
-    compactAlive(this.projectiles);
-    compactAlive(this.barrageStrikes);
-    compactAlive(this.xpGems);
-    compactAlive(this.damageNumbers);
-    compactAlive(this.particles);
+    compactInPlace(this.enemies, isEntityAlive);
+    compactInPlace(this.projectiles, isEntityAlive);
+    compactInPlace(this.barrageStrikes, isEntityAlive);
+    compactInPlace(this.xpGems, isEntityAlive);
+    compactInPlace(this.damageNumbers, isEntityAlive);
+    compactInPlace(this.particles, isEntityAlive);
 
     if (this.player.hp <= 0) {
       this.finishGame(false);
@@ -540,10 +544,10 @@ export class GameEngine {
           : 0;
       const currentMagnitude = this.camera.shakeIntensity * progress;
       this.camera.shakeOffsetX = Math.round(
-        (Math.random() * 2 - 1) * currentMagnitude,
+        randomSigned() * currentMagnitude,
       );
       this.camera.shakeOffsetY = Math.round(
-        (Math.random() * 2 - 1) * currentMagnitude,
+        randomSigned() * currentMagnitude,
       );
     } else {
       this.camera.shakeOffsetX = 0;
@@ -622,6 +626,8 @@ export class GameEngine {
     this.isRunning = false;
     this.isSpecialActive = false;
     this.specialCutInRemaining = 0;
+    this.specialCutInUiRemaining = 0;
+    this.specialWarningRemaining = 0;
     this.specialBarrageRemaining = 0;
     this.setTimeScale(1);
     this.inputManager.clearKeys();
@@ -662,14 +668,35 @@ export class GameEngine {
       return;
     }
 
-    const wasReady = this.player.specialGauge >= this.player.maxSpecialGauge;
     this.player.specialGauge = Math.min(
       this.player.maxSpecialGauge,
       this.player.specialGauge + amount,
     );
 
-    if (!wasReady && this.player.specialGauge >= this.player.maxSpecialGauge) {
+    if (this.player.specialGauge >= this.player.maxSpecialGauge) {
       this.emitHudSnapshot();
+    }
+  }
+
+  private updateOverlayTimers(unscaledDt: number, scaledDt: number): void {
+    if (this.specialWarningRemaining > 0) {
+      this.specialWarningRemaining = Math.max(
+        0,
+        this.specialWarningRemaining - scaledDt,
+      );
+      if (this.specialWarningRemaining <= 0) {
+        this.callbacks.onSpecialWarning?.(null);
+      }
+    }
+
+    if (this.specialCutInUiRemaining > 0) {
+      this.specialCutInUiRemaining = Math.max(
+        0,
+        this.specialCutInUiRemaining - unscaledDt,
+      );
+      if (this.specialCutInUiRemaining <= 0) {
+        this.callbacks.onSpecialCutIn?.(null);
+      }
     }
   }
 
@@ -756,6 +783,16 @@ export class GameEngine {
     this.triggerScreenShake(shakeIntensity, shakeDuration);
   };
 
+  private readonly handleSpecialWarning = (
+    payload: SpecialWarningPayload,
+  ): void => {
+    this.specialWarningRemaining = Math.max(
+      MIN_SPECIAL_WARNING_UI_SECONDS,
+      payload.durationSeconds,
+    );
+    this.callbacks.onSpecialWarning?.(payload);
+  };
+
   private readonly handleSpecialTrigger = (): void => {
     if (
       this.hasEnded ||
@@ -778,6 +815,10 @@ export class GameEngine {
 
     this.isSpecialActive = true;
     this.specialCutInRemaining = this.specialConfig.cutInDurationSeconds;
+    this.specialCutInUiRemaining = Math.max(
+      MIN_SPECIAL_CUT_IN_UI_SECONDS,
+      this.specialConfig.cutInDurationSeconds + SPECIAL_CUT_IN_UI_TAIL_SECONDS,
+    );
     this.specialBarrageRemaining = this.specialConfig.barrage.durationSeconds;
     this.specialBarrageSpawnTimer = 0;
     this.setTimeScale(this.specialConfig.cutInTimeScale);

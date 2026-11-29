@@ -1,26 +1,26 @@
 import { getPassiveById, getWeaponById } from "@/features/skills/registry";
-import type { SkillIconVisual } from "@/features/skills/types";
+import type {
+  SkillIconVisual,
+  SkillSlotSnapshot,
+} from "@/features/skills/types";
 
-import type { InventorySlotSnapshot } from "../types";
+import { MAX_PASSIVE_SLOTS, MAX_WEAPON_SLOTS } from "../constants";
 import styles from "./inventory-slot-bar.module.css";
 
-const MAX_WEAPON_SLOTS = 5;
-const MAX_PASSIVE_SLOTS = 5;
-
 export type InventorySlotBarProps = {
-  weapons: readonly InventorySlotSnapshot[];
-  passives: readonly InventorySlotSnapshot[];
+  weapons: readonly SkillSlotSnapshot[];
+  passives: readonly SkillSlotSnapshot[];
 };
 
 type SlotRowProps = {
   rowLabel: string;
-  items: readonly InventorySlotSnapshot[];
+  items: readonly SkillSlotSnapshot[];
   maxSlots: number;
   kind: "weapon" | "passive";
 };
 
 const resolveSlotIcon = (
-  slot: InventorySlotSnapshot,
+  slot: SkillSlotSnapshot,
   kind: "weapon" | "passive",
 ): SkillIconVisual | undefined => {
   if (kind === "weapon") {

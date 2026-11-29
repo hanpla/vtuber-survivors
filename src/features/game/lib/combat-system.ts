@@ -3,6 +3,7 @@ import type {
   BoomerangWeaponConfig,
   HomingWeaponConfig,
   OrbitWeaponConfig,
+  SkillSlotSnapshot,
   SpecialConfig,
   TensionStackRules,
 } from "@/features/skills/types";
@@ -10,12 +11,12 @@ import type {
 import type {
   DamageNumberEntity,
   EnemyEntity,
-  InventorySlotSnapshot,
   ParticleEntity,
   PlayerState,
   ProjectileEntity,
   SpecialBarrageStrikeEntity,
 } from "../types";
+import { clamp, clamp01, distanceSq, randomRange } from "./math";
 import type { SpatialGrid } from "./spatial-grid";
 
 const BOOMERANG_BASE_RADIUS = 13;
@@ -56,8 +57,8 @@ const BARRAGE_IMPACT_SHAKE_DURATION = 0.1;
 export type CombatUpdateContext = {
   dt: number;
   player: PlayerState;
-  weapons: readonly InventorySlotSnapshot[];
-  passives: readonly InventorySlotSnapshot[];
+  weapons: readonly SkillSlotSnapshot[];
+  passives: readonly SkillSlotSnapshot[];
   enemies: EnemyEntity[];
   enemyGrid: SpatialGrid<EnemyEntity>;
   projectiles: ProjectileEntity[];
@@ -78,14 +79,12 @@ export const isCircleColliding = (
   by: number,
   br: number,
 ): boolean => {
-  const dx = ax - bx;
-  const dy = ay - by;
   const combinedRadius = ar + br;
-  return dx * dx + dy * dy <= combinedRadius * combinedRadius;
+  return distanceSq(ax, ay, bx, by) <= combinedRadius * combinedRadius;
 };
 
 export const findTensionRules = (
-  passives: readonly InventorySlotSnapshot[],
+  passives: readonly SkillSlotSnapshot[],
 ): TensionStackRules | null => {
   for (const slot of passives) {
     const config = getPassiveById(slot.id);
@@ -297,9 +296,10 @@ export class CombatSystem {
     for (let i = 0; i < count; i += 1) {
       const angle =
         (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-      const speed =
-        DEATH_PARTICLE_MIN_SPEED +
-        Math.random() * (DEATH_PARTICLE_MAX_SPEED - DEATH_PARTICLE_MIN_SPEED);
+      const speed = randomRange(
+        DEATH_PARTICLE_MIN_SPEED,
+        DEATH_PARTICLE_MAX_SPEED,
+      );
       particles.push({
         id: this.allocateId(),
         x,
@@ -319,6 +319,7 @@ export class CombatSystem {
     this.weaponCooldowns.clear();
     this.orbitAngles.clear();
     this.orbitWeaponLevels.clear();
+    this.nextEntityId = 1;
   }
 
   private allocateId(): number {
@@ -356,7 +357,7 @@ export class CombatSystem {
   private updateWeaponFiring(
     dt: number,
     player: PlayerState,
-    weapons: readonly InventorySlotSnapshot[],
+    weapons: readonly SkillSlotSnapshot[],
     effectiveAttackSpeed: number,
     enemies: readonly EnemyEntity[],
     projectiles: ProjectileEntity[],
@@ -459,7 +460,6 @@ export class CombatSystem {
       const radius = Math.round(config.orbRadius * spec.sizeMultiplier);
       for (let i = 0; i < spec.orbCount; i += 1) {
         const angle = baseAngle + (Math.PI * 2 * i) / spec.orbCount;
-        const { damage, isCrit } = this.rollDamage(spec.damage, player);
         projectiles.push({
           id: this.allocateId(),
           weaponId: config.id,
@@ -470,8 +470,9 @@ export class CombatSystem {
           vy: Math.cos(angle) * spec.orbitSpeedRadPerSec * spec.orbitRadius,
           radius,
           rotation: angle,
-          damage,
-          isCrit,
+          // Orbit projectiles store base spec damage and roll attackPower/crit per hit
+          damage: spec.damage,
+          isCrit: false,
           age: 0,
           maxLifetime: Number.POSITIVE_INFINITY,
           hitCooldownSeconds: config.hitCooldownSeconds,
@@ -490,8 +491,7 @@ export class CombatSystem {
       return;
     }
 
-    // Update live position and attackPower-scaled damage for active orbs
-    const scaledDamage = Math.max(1, Math.round(spec.damage * player.attackPower));
+    // Update live position for active orbs (damage/crit is rolled on each enemy hit)
     for (const projectile of projectiles) {
       if (
         !projectile.alive ||
@@ -513,8 +513,7 @@ export class CombatSystem {
       projectile.vx = -Math.sin(angle) * angularSpeed * orbitRadius;
       projectile.vy = Math.cos(angle) * angularSpeed * orbitRadius;
       projectile.rotation = angle;
-      projectile.damage = scaledDamage;
-      projectile.isCrit = false;
+      projectile.damage = spec.damage;
     }
   }
 
@@ -720,7 +719,7 @@ export class CombatSystem {
       );
       const delta = normalizeAngleDelta(targetAngle - heading);
       const maxTurn = turnRate * dt;
-      const clampedDelta = Math.max(-maxTurn, Math.min(maxTurn, delta));
+      const clampedDelta = clamp(delta, -maxTurn, maxTurn);
       heading += clampedDelta;
     }
 
@@ -849,11 +848,15 @@ export class CombatSystem {
         }
 
         projectile.hitCooldowns.set(enemy.id, hitCooldown);
-        enemy.hp -= projectile.damage;
+        const hitRoll =
+          projectile.kind === "orbit"
+            ? this.rollDamage(projectile.damage, player)
+            : { damage: projectile.damage, isCrit: projectile.isCrit };
+        enemy.hp -= hitRoll.damage;
         enemy.hitFlashTimer = ENEMY_HIT_FLASH_SECONDS;
 
         // Apply subtle knockback away from projectile velocity
-        const resist = Math.max(0, Math.min(1, enemy.knockbackResistance));
+        const resist = clamp01(enemy.knockbackResistance);
         const knockbackScale = 1 - resist;
         if (knockbackScale > 0) {
           const speed = Math.hypot(projectile.vx, projectile.vy);
@@ -868,8 +871,8 @@ export class CombatSystem {
             damageNumbers,
             enemy.x,
             enemy.y - enemy.radius * 0.5,
-            projectile.damage,
-            projectile.isCrit,
+            hitRoll.damage,
+            hitRoll.isCrit,
           );
         }
 

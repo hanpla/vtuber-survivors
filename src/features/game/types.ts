@@ -1,16 +1,16 @@
 import type {
   CharacterConfig,
   CharacterPlaceholderShape,
-  SpriteAnimationConfig,
 } from "@/features/characters/types";
 import type { SaveOptions } from "@/features/save/types";
-import type { SkillCategory } from "@/features/skills/types";
+import type { SkillSlotSnapshot } from "@/features/skills/types";
 import type {
   EnemyPlaceholderShape,
   LineRushDirection,
   SpecialPatternType,
   StageConfig,
 } from "@/features/stages/types";
+import type { SpriteAnimationConfig } from "@/lib/sprite-types";
 
 export type Vec2 = {
   x: number;
@@ -94,7 +94,7 @@ export type EnemyEntity = {
   alive: boolean;
 };
 
-export type ProjectileKind = "boomerang" | "orbit" | "homing" | "special_barrage";
+export type ProjectileKind = "boomerang" | "orbit" | "homing";
 
 export type ProjectileEntity = {
   id: number;
@@ -197,14 +197,6 @@ export type CameraState = {
   shakeOffsetY: number;
 };
 
-export type InventorySlotSnapshot = {
-  id: string;
-  name: string;
-  level: number;
-  maxLevel: number;
-  category: SkillCategory;
-};
-
 export type HudSnapshot = {
   hp: number;
   maxHp: number;
@@ -214,8 +206,8 @@ export type HudSnapshot = {
   elapsedSeconds: number;
   durationSeconds: number;
   kills: number;
-  weapons: readonly InventorySlotSnapshot[];
-  passives: readonly InventorySlotSnapshot[];
+  weapons: readonly SkillSlotSnapshot[];
+  passives: readonly SkillSlotSnapshot[];
   specialGauge: number;
   maxSpecialGauge: number;
   isSpecialReady: boolean;
@@ -274,15 +266,15 @@ export type RunResult = {
   kills: number;
   level: number;
   specialUses: number;
-  weapons: readonly InventorySlotSnapshot[];
-  passives: readonly InventorySlotSnapshot[];
+  weapons: readonly SkillSlotSnapshot[];
+  passives: readonly SkillSlotSnapshot[];
 };
 
 export type GameEngineCallbacks = {
   onHudUpdate?: (snapshot: HudSnapshot) => void;
   onLevelUp?: (payload: LevelUpChoicePayload) => void;
-  onSpecialWarning?: (payload: SpecialWarningPayload) => void;
-  onSpecialCutIn?: (payload: SpecialCutInPayload) => void;
+  onSpecialWarning?: (payload: SpecialWarningPayload | null) => void;
+  onSpecialCutIn?: (payload: SpecialCutInPayload | null) => void;
   onGameEnd?: (result: RunResult) => void;
   onPauseToggle?: () => void;
 };

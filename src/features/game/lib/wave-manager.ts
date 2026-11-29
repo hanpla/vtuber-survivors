@@ -18,6 +18,7 @@ import type {
   ResolvedLineRushDirection,
   SpecialWarningPayload,
 } from "../types";
+import { compactInPlace, randomSigned } from "./math";
 import type { SpatialGrid } from "./spatial-grid";
 
 const INITIAL_SPAWN_DELAY_SECONDS = 0.25;
@@ -105,23 +106,23 @@ const computeViewportEdgeSpawn = (
   switch (side) {
     case 0: // Top
       return {
-        x: camera.x + (Math.random() * 2 - 1) * (halfWidth + margin),
+        x: camera.x + randomSigned() * (halfWidth + margin),
         y: camera.y - halfHeight - margin,
       };
     case 1: // Right
       return {
         x: camera.x + halfWidth + margin,
-        y: camera.y + (Math.random() * 2 - 1) * (halfHeight + margin),
+        y: camera.y + randomSigned() * (halfHeight + margin),
       };
     case 2: // Bottom
       return {
-        x: camera.x + (Math.random() * 2 - 1) * (halfWidth + margin),
+        x: camera.x + randomSigned() * (halfWidth + margin),
         y: camera.y + halfHeight + margin,
       };
     default: // Left
       return {
         x: camera.x - halfWidth - margin,
-        y: camera.y + (Math.random() * 2 - 1) * (halfHeight + margin),
+        y: camera.y + randomSigned() * (halfHeight + margin),
       };
   }
 };
@@ -140,6 +141,7 @@ export class WaveManager {
   }
 
   public reset(): void {
+    this.nextEnemyId = 1;
     this.spawnTimer = INITIAL_SPAWN_DELAY_SECONDS;
     this.activeWarnings = [];
     this.scheduledEvents = this.stage.specialEvents.map((event, index) => ({
@@ -300,21 +302,13 @@ export class WaveManager {
     }
 
     if (this.activeWarnings.length > 0) {
-      let writeIndex = 0;
-      for (let i = 0; i < this.activeWarnings.length; i += 1) {
-        const warning = this.activeWarnings[i];
-        if (warning === undefined) {
-          continue;
-        }
+      for (const warning of this.activeWarnings) {
         warning.remainingSeconds -= dt;
-        if (warning.remainingSeconds > 0) {
-          if (writeIndex !== i) {
-            this.activeWarnings[writeIndex] = warning;
-          }
-          writeIndex += 1;
-        }
       }
-      this.activeWarnings.length = writeIndex;
+      compactInPlace(
+        this.activeWarnings,
+        (warning) => warning.remainingSeconds > 0,
+      );
     }
   }
 
