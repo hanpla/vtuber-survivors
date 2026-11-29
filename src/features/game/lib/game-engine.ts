@@ -8,6 +8,7 @@ import {
 import type {
   SkillSlotSnapshot,
   SpecialConfig,
+  TensionStackRules,
 } from "@/features/skills/types";
 import type { StageConfig } from "@/features/stages/types";
 
@@ -27,13 +28,13 @@ import type {
   SpecialWarningPayload,
   XpGemEntity,
 } from "../types";
-import {
-  CombatSystem,
-  computeEffectiveMoveSpeed,
-  findTensionRules,
-} from "./combat-system";
+import { CombatSystem } from "./combat-system";
 import { InputManager } from "./input-manager";
 import { clamp, compactInPlace, randomSigned } from "./math";
+import {
+  computeEffectiveMoveSpeed,
+  findTensionRules,
+} from "./player-buff-system";
 import { computeRequiredXp, ProgressionSystem } from "./progression-system";
 import { Renderer } from "./renderer";
 import { SpatialGrid } from "./spatial-grid";
@@ -154,6 +155,7 @@ export class GameEngine {
   private readonly camera: CameraState;
   private readonly weapons: SkillSlotSnapshot[];
   private readonly passives: SkillSlotSnapshot[];
+  private tensionRules: TensionStackRules | null;
 
   private readonly enemies: EnemyEntity[] = [];
   private readonly projectiles: ProjectileEntity[] = [];
@@ -201,6 +203,7 @@ export class GameEngine {
     this.player = createInitialPlayer(config.character);
     this.weapons = createInitialWeapons(config.character);
     this.passives = createInitialPassives(config.character);
+    this.tensionRules = findTensionRules(this.passives);
     this.progressionSystem.recomputePlayerStats(
       this.player,
       config.character.baseStats,
@@ -290,6 +293,7 @@ export class GameEngine {
         this.weapons,
         this.passives,
       );
+      this.tensionRules = findTensionRules(this.passives);
     }
 
     this.isLevelUpModalOpen = false;
@@ -436,8 +440,7 @@ export class GameEngine {
       dt: scaledDt,
       player: this.player,
       weapons: this.weapons,
-      passives: this.passives,
-      enemies: this.enemies,
+      tensionRules: this.tensionRules,
       enemyGrid: this.enemyGrid,
       projectiles: this.projectiles,
       barrageStrikes: this.barrageStrikes,
@@ -488,10 +491,9 @@ export class GameEngine {
 
   private updatePlayer(dt: number): void {
     const move = this.inputManager.getMovementVector();
-    const tensionRules = findTensionRules(this.passives);
     const effectiveMoveSpeed = computeEffectiveMoveSpeed(
       this.player,
-      tensionRules,
+      this.tensionRules,
     );
 
     this.player.vx = move.x * effectiveMoveSpeed;
@@ -571,7 +573,6 @@ export class GameEngine {
   }
 
   private renderFrame(): void {
-    const tensionRules = findTensionRules(this.passives);
     this.renderer.render({
       stage: this.stage,
       camera: this.camera,
@@ -584,7 +585,8 @@ export class GameEngine {
       particles: this.particles,
       specialWarnings: this.waveManager.getActiveWarnings(),
       elapsedSeconds: this.elapsedSeconds,
-      tensionAuraColor: tensionRules?.auraColor ?? DEFAULT_TENSION_AURA_COLOR,
+      tensionAuraColor:
+        this.tensionRules?.auraColor ?? DEFAULT_TENSION_AURA_COLOR,
       mouseScreen: this.inputManager.getMouseScreenPosition(),
     });
   }
