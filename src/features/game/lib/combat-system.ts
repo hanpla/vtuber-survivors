@@ -1,6 +1,5 @@
 import type {
   SkillSlotSnapshot,
-  SpecialConfig,
   TensionStackRules,
 } from "@/features/skills/types";
 
@@ -36,9 +35,6 @@ const PLAYER_HIT_SHAKE_INTENSITY = 5;
 const PLAYER_HIT_SHAKE_DURATION = 0.16;
 const PROJECTILE_KNOCKBACK_IMPULSE = 14;
 
-const BARRAGE_FALL_HEIGHT = 520;
-const BARRAGE_IMPACT_VISUAL_SECONDS = 0.22;
-const BARRAGE_SPIN_RAD_PER_SEC = 10;
 const BARRAGE_KNOCKBACK_DISPLACEMENT_SCALE = 0.16;
 const BARRAGE_IMPACT_SHAKE_INTENSITY = 3.2;
 const BARRAGE_IMPACT_SHAKE_DURATION = 0.1;
@@ -50,7 +46,6 @@ export type CombatUpdateContext = {
   tensionRules: TensionStackRules | null;
   enemyGrid: SpatialGrid<EnemyEntity>;
   projectiles: ProjectileEntity[];
-  barrageStrikes: SpecialBarrageStrikeEntity[];
   damageNumbers: DamageNumberEntity[];
   particles: ParticleEntity[];
   showDamageNumbers: boolean;
@@ -88,7 +83,6 @@ export const isCircleColliding = (
 export class CombatSystem {
   private readonly weaponSystem = new WeaponSystem();
   private readonly enemyQueryBuffer: EnemyEntity[] = [];
-  private nextBarrageId = 1;
 
   public update(context: CombatUpdateContext): void {
     const {
@@ -117,50 +111,72 @@ export class CombatSystem {
       projectiles,
     );
     this.resolveProjectileEnemyCollisions(context);
-    this.updateBarrageStrikes(context);
     this.resolveEnemyPlayerCollisions(context);
     updateDamageNumbers(dt, damageNumbers);
     updateParticles(dt, particles);
   }
 
-  // Kept here until R-03 extracts special-system.ts
-  public spawnBarrageStrike(
-    barrageStrikes: SpecialBarrageStrikeEntity[],
-    targetX: number,
-    targetY: number,
-    special: SpecialConfig,
+  public resolveBarrageImpact(
+    strike: SpecialBarrageStrikeEntity,
+    context: CombatUpdateContext,
   ): void {
-    const { barrage, icon } = special;
-    barrageStrikes.push({
-      id: this.allocateBarrageId(),
-      targetX,
-      targetY,
-      startY: targetY - BARRAGE_FALL_HEIGHT,
-      impactRadius: barrage.impactRadius,
-      damageMultiplier: barrage.damageMultiplier,
-      knockbackForce: barrage.knockbackForce,
-      elapsedSeconds: 0,
-      telegraphSeconds: barrage.telegraphSeconds,
-      impactVisualSeconds: BARRAGE_IMPACT_VISUAL_SECONDS,
-      hasImpacted: false,
-      variant: Math.random() < 0.6 ? "tambourine" : "note",
-      rotation: Math.random() * Math.PI * 2,
-      color: icon.color,
-      accentColor: icon.accentColor,
-      alive: true,
-    });
+    const { player, enemyGrid, particles, onBarrageImpact } = context;
+    const nearbyEnemies = enemyGrid.queryRadius(
+      strike.targetX,
+      strike.targetY,
+      strike.impactRadius,
+      this.enemyQueryBuffer,
+    );
+    const knockbackDistance =
+      strike.knockbackForce * BARRAGE_KNOCKBACK_DISPLACEMENT_SCALE;
+
+    for (let i = 0; i < nearbyEnemies.length; i += 1) {
+      const enemy = nearbyEnemies[i];
+      if (enemy === undefined || !enemy.alive) {
+        continue;
+      }
+
+      if (
+        !isCircleColliding(
+          strike.targetX,
+          strike.targetY,
+          strike.impactRadius,
+          enemy.x,
+          enemy.y,
+          enemy.radius,
+        )
+      ) {
+        continue;
+      }
+
+      const { damage, isCrit } = rollDamage(strike.damageMultiplier, player);
+      this.applyDamageToEnemy(context, {
+        enemy,
+        damage,
+        isCrit,
+        knockbackDirX: enemy.x - strike.targetX,
+        knockbackDirY: enemy.y - strike.targetY,
+        knockbackDistance,
+        fallbackRandomDirection: true,
+      });
+    }
+
+    spawnBarrageExplosionParticles(
+      particles,
+      strike.targetX,
+      strike.targetY,
+      strike.color,
+      strike.accentColor,
+    );
+    onBarrageImpact?.(
+      BARRAGE_IMPACT_SHAKE_INTENSITY,
+      BARRAGE_IMPACT_SHAKE_DURATION,
+    );
   }
 
   public reset(): void {
     this.weaponSystem.reset();
     resetVfxIds();
-    this.nextBarrageId = 1;
-  }
-
-  private allocateBarrageId(): number {
-    const id = this.nextBarrageId;
-    this.nextBarrageId += 1;
-    return id;
   }
 
   private applyDamageToEnemy(
@@ -277,93 +293,6 @@ export class CombatSystem {
         }
       }
     }
-  }
-
-  private updateBarrageStrikes(context: CombatUpdateContext): void {
-    const { dt, barrageStrikes } = context;
-
-    for (const strike of barrageStrikes) {
-      if (!strike.alive) {
-        continue;
-      }
-
-      strike.elapsedSeconds += dt;
-      strike.rotation += BARRAGE_SPIN_RAD_PER_SEC * dt;
-
-      if (
-        !strike.hasImpacted &&
-        strike.elapsedSeconds >= strike.telegraphSeconds
-      ) {
-        strike.hasImpacted = true;
-        this.resolveBarrageImpact(strike, context);
-      }
-
-      if (
-        strike.hasImpacted &&
-        strike.elapsedSeconds >=
-          strike.telegraphSeconds + strike.impactVisualSeconds
-      ) {
-        strike.alive = false;
-      }
-    }
-  }
-
-  private resolveBarrageImpact(
-    strike: SpecialBarrageStrikeEntity,
-    context: CombatUpdateContext,
-  ): void {
-    const { player, enemyGrid, particles, onBarrageImpact } = context;
-    const nearbyEnemies = enemyGrid.queryRadius(
-      strike.targetX,
-      strike.targetY,
-      strike.impactRadius,
-      this.enemyQueryBuffer,
-    );
-    const knockbackDistance =
-      strike.knockbackForce * BARRAGE_KNOCKBACK_DISPLACEMENT_SCALE;
-
-    for (let i = 0; i < nearbyEnemies.length; i += 1) {
-      const enemy = nearbyEnemies[i];
-      if (enemy === undefined || !enemy.alive) {
-        continue;
-      }
-
-      if (
-        !isCircleColliding(
-          strike.targetX,
-          strike.targetY,
-          strike.impactRadius,
-          enemy.x,
-          enemy.y,
-          enemy.radius,
-        )
-      ) {
-        continue;
-      }
-
-      const { damage, isCrit } = rollDamage(strike.damageMultiplier, player);
-      this.applyDamageToEnemy(context, {
-        enemy,
-        damage,
-        isCrit,
-        knockbackDirX: enemy.x - strike.targetX,
-        knockbackDirY: enemy.y - strike.targetY,
-        knockbackDistance,
-        fallbackRandomDirection: true,
-      });
-    }
-
-    spawnBarrageExplosionParticles(
-      particles,
-      strike.targetX,
-      strike.targetY,
-      strike.color,
-      strike.accentColor,
-    );
-    onBarrageImpact?.(
-      BARRAGE_IMPACT_SHAKE_INTENSITY,
-      BARRAGE_IMPACT_SHAKE_DURATION,
-    );
   }
 
   private resolveEnemyPlayerCollisions(context: CombatUpdateContext): void {
