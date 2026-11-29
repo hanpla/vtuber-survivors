@@ -216,8 +216,20 @@ export class Renderer {
       );
     }
 
-    this.renderParticles(particles, cameraLeft, cameraTop);
-    this.renderDamageNumbers(damageNumbers, cameraLeft, cameraTop);
+    this.renderParticles(
+      particles,
+      cameraLeft,
+      cameraTop,
+      camera.viewportWidth,
+      camera.viewportHeight,
+    );
+    this.renderDamageNumbers(
+      damageNumbers,
+      cameraLeft,
+      cameraTop,
+      camera.viewportWidth,
+      camera.viewportHeight,
+    );
     this.renderCrosshair(mouseScreen.x, mouseScreen.y);
   }
 
@@ -960,6 +972,8 @@ export class Renderer {
     particles: readonly ParticleEntity[],
     cameraLeft: number,
     cameraTop: number,
+    viewportWidth: number,
+    viewportHeight: number,
   ): void {
     if (particles.length === 0) {
       return;
@@ -971,11 +985,19 @@ export class Renderer {
         continue;
       }
 
-      const lifeRatio = Math.max(0, 1 - particle.age / Math.max(0.01, particle.maxAge));
       const size = Math.max(2, Math.round(particle.size));
       const x = Math.round(particle.x - cameraLeft - size * 0.5);
       const y = Math.round(particle.y - cameraTop - size * 0.5);
+      if (
+        x < -VIEWPORT_CULL_MARGIN ||
+        x > viewportWidth + VIEWPORT_CULL_MARGIN ||
+        y < -VIEWPORT_CULL_MARGIN ||
+        y > viewportHeight + VIEWPORT_CULL_MARGIN
+      ) {
+        continue;
+      }
 
+      const lifeRatio = Math.max(0, 1 - particle.age / Math.max(0.01, particle.maxAge));
       this.ctx.globalAlpha = lifeRatio;
       this.ctx.fillStyle = particle.color;
       this.ctx.fillRect(x, y, size, size);
@@ -987,6 +1009,8 @@ export class Renderer {
     damageNumbers: readonly DamageNumberEntity[],
     cameraLeft: number,
     cameraTop: number,
+    viewportWidth: number,
+    viewportHeight: number,
   ): void {
     if (damageNumbers.length === 0) {
       return;
@@ -1001,10 +1025,19 @@ export class Renderer {
         continue;
       }
 
-      const progress = item.age / Math.max(0.01, item.maxAge);
-      const alpha = progress > 0.65 ? Math.max(0, (1 - progress) / 0.35) : 1;
       const x = Math.round(item.x - cameraLeft);
       const y = Math.round(item.y - cameraTop);
+      if (
+        x < -VIEWPORT_CULL_MARGIN ||
+        x > viewportWidth + VIEWPORT_CULL_MARGIN ||
+        y < -VIEWPORT_CULL_MARGIN ||
+        y > viewportHeight + VIEWPORT_CULL_MARGIN
+      ) {
+        continue;
+      }
+
+      const progress = item.age / Math.max(0.01, item.maxAge);
+      const alpha = progress > 0.65 ? Math.max(0, (1 - progress) / 0.35) : 1;
       const label = item.isCrit ? `${item.value}!` : `${item.value}`;
 
       this.ctx.globalAlpha = alpha;

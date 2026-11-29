@@ -21,6 +21,7 @@ const LEVEL_UP_CHOICE_COUNT = 3;
 const XP_MAGNET_SPEED = 480;
 const XP_GEM_SCATTER_RADIUS = 8;
 const XP_GEM_PICKUP_PADDING = 4;
+const MAX_XP_GEMS = 250;
 
 export const computeRequiredXp = (level: number): number => {
   const step = Math.max(0, level - 1);
@@ -69,6 +70,32 @@ export class ProgressionSystem {
   ): void {
     if (value <= 0) {
       return;
+    }
+
+    // Merge into nearest unmagnetized gem when at cap so gem count stays bounded with zero XP loss
+    if (xpGems.length >= MAX_XP_GEMS) {
+      let nearest: XpGemEntity | null = null;
+      let nearestDistSq = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < xpGems.length; i += 1) {
+        const candidate = xpGems[i];
+        if (candidate === undefined || !candidate.alive || candidate.isMagnetized) {
+          continue;
+        }
+        const dx = candidate.x - x;
+        const dy = candidate.y - y;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < nearestDistSq) {
+          nearestDistSq = distSq;
+          nearest = candidate;
+        }
+      }
+      if (nearest !== null) {
+        nearest.value += value;
+        const updatedAppearance = resolveXpGemAppearance(nearest.value);
+        nearest.radius = updatedAppearance.radius;
+        nearest.color = updatedAppearance.color;
+        return;
+      }
     }
 
     const appearance = resolveXpGemAppearance(value);

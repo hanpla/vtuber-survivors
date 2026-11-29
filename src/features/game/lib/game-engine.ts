@@ -32,6 +32,7 @@ import {
 import { InputManager } from "./input-manager";
 import { computeRequiredXp, ProgressionSystem } from "./progression-system";
 import { Renderer } from "./renderer";
+import { SpatialGrid } from "./spatial-grid";
 import { WaveManager } from "./wave-manager";
 
 const MAX_DT_SECONDS = 0.05;
@@ -150,6 +151,7 @@ export class GameEngine {
   private readonly inputManager: InputManager;
   private readonly combatSystem = new CombatSystem();
   private readonly progressionSystem = new ProgressionSystem();
+  private readonly enemyGrid = new SpatialGrid<EnemyEntity>(96);
   private readonly waveManager: WaveManager;
 
   private options: SaveOptions;
@@ -195,6 +197,7 @@ export class GameEngine {
     this.inputManager = new InputManager(config.canvas, {
       onSpecialTrigger: this.handleSpecialTrigger,
       onPauseToggle: this.handlePauseToggle,
+      onFocusLost: this.handleFocusLost,
     });
     this.waveManager = new WaveManager(config.stage);
 
@@ -377,6 +380,7 @@ export class GameEngine {
 
     this.combatSystem.reset();
     this.progressionSystem.reset();
+    this.enemyGrid.clear();
     this.waveManager.reset();
     this.inputManager.destroy();
     this.renderer.destroy();
@@ -418,6 +422,7 @@ export class GameEngine {
       player: this.player,
       camera: this.camera,
       enemies: this.enemies,
+      enemyGrid: this.enemyGrid,
       onSpecialWarning: this.callbacks.onSpecialWarning,
     });
 
@@ -429,6 +434,7 @@ export class GameEngine {
       weapons: this.weapons,
       passives: this.passives,
       enemies: this.enemies,
+      enemyGrid: this.enemyGrid,
       projectiles: this.projectiles,
       barrageStrikes: this.barrageStrikes,
       damageNumbers: this.damageNumbers,
@@ -784,6 +790,19 @@ export class GameEngine {
       durationSeconds: this.specialConfig.cutInDurationSeconds,
     });
     this.emitHudSnapshot();
+  };
+
+  private readonly handleFocusLost = (): void => {
+    if (
+      this.isDestroyed ||
+      !this.isRunning ||
+      this.hasEnded ||
+      this.isPaused ||
+      this.isLevelUpModalOpen
+    ) {
+      return;
+    }
+    this.pause();
   };
 
   private readonly handlePauseToggle = (): void => {

@@ -16,6 +16,7 @@ import type {
   ProjectileEntity,
   SpecialBarrageStrikeEntity,
 } from "../types";
+import type { SpatialGrid } from "./spatial-grid";
 
 const BOOMERANG_BASE_RADIUS = 13;
 const BOOMERANG_LAUNCH_SPEED = 540;
@@ -34,10 +35,12 @@ const BOOMERANG_KNOCKBACK_IMPULSE = 14;
 
 const DAMAGE_NUMBER_LIFETIME = 0.65;
 const DAMAGE_NUMBER_RISE_SPEED = 46;
+const MAX_DAMAGE_NUMBERS = 90;
 const DEATH_PARTICLE_COUNT = 7;
 const DEATH_PARTICLE_MIN_SPEED = 60;
 const DEATH_PARTICLE_MAX_SPEED = 160;
 const DEATH_PARTICLE_LIFETIME = 0.38;
+const MAX_PARTICLES = 240;
 
 const BARRAGE_FALL_HEIGHT = 520;
 const BARRAGE_IMPACT_VISUAL_SECONDS = 0.22;
@@ -56,6 +59,7 @@ export type CombatUpdateContext = {
   weapons: readonly InventorySlotSnapshot[];
   passives: readonly InventorySlotSnapshot[];
   enemies: EnemyEntity[];
+  enemyGrid: SpatialGrid<EnemyEntity>;
   projectiles: ProjectileEntity[];
   barrageStrikes: SpecialBarrageStrikeEntity[];
   damageNumbers: DamageNumberEntity[];
@@ -131,6 +135,7 @@ export class CombatSystem {
   private readonly weaponCooldowns = new Map<string, number>();
   private readonly orbitAngles = new Map<string, number>();
   private readonly orbitWeaponLevels = new Map<string, number>();
+  private readonly enemyQueryBuffer: EnemyEntity[] = [];
   private nextEntityId = 1;
 
   public update(context: CombatUpdateContext): void {
@@ -140,6 +145,7 @@ export class CombatSystem {
       weapons,
       passives,
       enemies,
+      enemyGrid,
       projectiles,
       barrageStrikes,
       damageNumbers,
@@ -169,7 +175,7 @@ export class CombatSystem {
     this.resolveProjectileEnemyCollisions(
       player,
       projectiles,
-      enemies,
+      enemyGrid,
       damageNumbers,
       particles,
       showDamageNumbers,
@@ -179,7 +185,7 @@ export class CombatSystem {
     this.updateBarrageStrikes(
       dt,
       player,
-      enemies,
+      enemyGrid,
       barrageStrikes,
       damageNumbers,
       particles,
@@ -188,7 +194,7 @@ export class CombatSystem {
       onEnemyKilled,
       onBarrageImpact,
     );
-    this.resolveEnemyPlayerCollisions(player, enemies, onPlayerDamaged);
+    this.resolveEnemyPlayerCollisions(player, enemyGrid, onPlayerDamaged);
     this.updateDamageNumbers(dt, damageNumbers);
     this.updateParticles(dt, particles);
   }
@@ -243,6 +249,25 @@ export class CombatSystem {
     value: number,
     isCrit: boolean,
   ): void {
+    if (damageNumbers.length >= MAX_DAMAGE_NUMBERS) {
+      if (!isCrit) {
+        return;
+      }
+      // Allow critical hits to overwrite the oldest damage number at cap
+      const oldest = damageNumbers[0];
+      if (oldest !== undefined) {
+        oldest.x = x + (Math.random() - 0.5) * 14;
+        oldest.y = y - 10;
+        oldest.vy = -DAMAGE_NUMBER_RISE_SPEED;
+        oldest.value = value;
+        oldest.isCrit = isCrit;
+        oldest.age = 0;
+        oldest.maxAge = DAMAGE_NUMBER_LIFETIME;
+        oldest.alive = true;
+      }
+      return;
+    }
+
     const jitterX = (Math.random() - 0.5) * 14;
     damageNumbers.push({
       id: this.allocateId(),
@@ -263,9 +288,15 @@ export class CombatSystem {
     y: number,
     color: string,
   ): void {
-    for (let i = 0; i < DEATH_PARTICLE_COUNT; i += 1) {
+    const remainingBudget = MAX_PARTICLES - particles.length;
+    if (remainingBudget <= 0) {
+      return;
+    }
+    const count = Math.min(DEATH_PARTICLE_COUNT, remainingBudget);
+
+    for (let i = 0; i < count; i += 1) {
       const angle =
-        (Math.PI * 2 * i) / DEATH_PARTICLE_COUNT + (Math.random() - 0.5) * 0.4;
+        (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
       const speed =
         DEATH_PARTICLE_MIN_SPEED +
         Math.random() * (DEATH_PARTICLE_MAX_SPEED - DEATH_PARTICLE_MIN_SPEED);
@@ -775,7 +806,7 @@ export class CombatSystem {
   private resolveProjectileEnemyCollisions(
     player: PlayerState,
     projectiles: ProjectileEntity[],
-    enemies: EnemyEntity[],
+    enemyGrid: SpatialGrid<EnemyEntity>,
     damageNumbers: DamageNumberEntity[],
     particles: ParticleEntity[],
     showDamageNumbers: boolean,
@@ -788,9 +819,16 @@ export class CombatSystem {
       }
 
       const hitCooldown = projectile.hitCooldownSeconds ?? 0.25;
+      const nearbyEnemies = enemyGrid.queryRadius(
+        projectile.x,
+        projectile.y,
+        projectile.radius,
+        this.enemyQueryBuffer,
+      );
 
-      for (const enemy of enemies) {
-        if (!enemy.alive) {
+      for (let i = 0; i < nearbyEnemies.length; i += 1) {
+        const enemy = nearbyEnemies[i];
+        if (enemy === undefined || !enemy.alive) {
           continue;
         }
         if (projectile.hitCooldowns.has(enemy.id)) {
@@ -858,7 +896,7 @@ export class CombatSystem {
   private updateBarrageStrikes(
     dt: number,
     player: PlayerState,
-    enemies: EnemyEntity[],
+    enemyGrid: SpatialGrid<EnemyEntity>,
     barrageStrikes: SpecialBarrageStrikeEntity[],
     damageNumbers: DamageNumberEntity[],
     particles: ParticleEntity[],
@@ -880,7 +918,7 @@ export class CombatSystem {
         this.resolveBarrageImpact(
           strike,
           player,
-          enemies,
+          enemyGrid,
           damageNumbers,
           particles,
           showDamageNumbers,
@@ -902,7 +940,7 @@ export class CombatSystem {
   private resolveBarrageImpact(
     strike: SpecialBarrageStrikeEntity,
     player: PlayerState,
-    enemies: EnemyEntity[],
+    enemyGrid: SpatialGrid<EnemyEntity>,
     damageNumbers: DamageNumberEntity[],
     particles: ParticleEntity[],
     showDamageNumbers: boolean,
@@ -910,8 +948,16 @@ export class CombatSystem {
     onEnemyKilled: (enemy: EnemyEntity) => void,
     onBarrageImpact?: (shakeIntensity: number, shakeDuration: number) => void,
   ): void {
-    for (const enemy of enemies) {
-      if (!enemy.alive) {
+    const nearbyEnemies = enemyGrid.queryRadius(
+      strike.targetX,
+      strike.targetY,
+      strike.impactRadius,
+      this.enemyQueryBuffer,
+    );
+
+    for (let i = 0; i < nearbyEnemies.length; i += 1) {
+      const enemy = nearbyEnemies[i];
+      if (enemy === undefined || !enemy.alive) {
         continue;
       }
 
@@ -993,10 +1039,15 @@ export class CombatSystem {
     primaryColor: string,
     accentColor: string,
   ): void {
+    const remainingBudget = MAX_PARTICLES - particles.length;
+    if (remainingBudget <= 0) {
+      return;
+    }
+    const count = Math.min(BARRAGE_EXPLOSION_PARTICLE_COUNT, remainingBudget);
     const palette = [primaryColor, accentColor, "#FFF3CC", "#FF595E"];
-    for (let i = 0; i < BARRAGE_EXPLOSION_PARTICLE_COUNT; i += 1) {
+    for (let i = 0; i < count; i += 1) {
       const angle =
-        (Math.PI * 2 * i) / BARRAGE_EXPLOSION_PARTICLE_COUNT +
+        (Math.PI * 2 * i) / count +
         (Math.random() - 0.5) * 0.35;
       const speed =
         BARRAGE_EXPLOSION_MIN_SPEED +
@@ -1019,7 +1070,7 @@ export class CombatSystem {
 
   private resolveEnemyPlayerCollisions(
     player: PlayerState,
-    enemies: EnemyEntity[],
+    enemyGrid: SpatialGrid<EnemyEntity>,
     onPlayerDamaged: (
       damage: number,
       shakeIntensity: number,
@@ -1030,8 +1081,16 @@ export class CombatSystem {
       return;
     }
 
-    for (const enemy of enemies) {
-      if (!enemy.alive) {
+    const nearbyEnemies = enemyGrid.queryRadius(
+      player.x,
+      player.y,
+      player.radius,
+      this.enemyQueryBuffer,
+    );
+
+    for (let i = 0; i < nearbyEnemies.length; i += 1) {
+      const enemy = nearbyEnemies[i];
+      if (enemy === undefined || !enemy.alive) {
         continue;
       }
 

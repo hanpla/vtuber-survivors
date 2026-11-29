@@ -18,6 +18,7 @@ import type {
   ResolvedLineRushDirection,
   SpecialWarningPayload,
 } from "../types";
+import type { SpatialGrid } from "./spatial-grid";
 
 const INITIAL_SPAWN_DELAY_SECONDS = 0.25;
 const VIEWPORT_SPAWN_MARGIN = 48;
@@ -49,6 +50,7 @@ export type WaveUpdateContext = {
   player: PlayerState;
   camera: CameraState;
   enemies: EnemyEntity[];
+  enemyGrid: SpatialGrid<EnemyEntity>;
   onSpecialWarning?: (payload: SpecialWarningPayload) => void;
 };
 
@@ -128,6 +130,7 @@ export class WaveManager {
   private readonly stage: StageConfig;
   private scheduledEvents: ScheduledSpecialEvent[] = [];
   private activeWarnings: ActiveSpecialWarning[] = [];
+  private readonly neighborQueryBuffer: EnemyEntity[] = [];
   private spawnTimer = INITIAL_SPAWN_DELAY_SECONDS;
   private nextEnemyId = 1;
 
@@ -155,8 +158,15 @@ export class WaveManager {
   }
 
   public update(context: WaveUpdateContext): void {
-    const { dt, elapsedSeconds, player, camera, enemies, onSpecialWarning } =
-      context;
+    const {
+      dt,
+      elapsedSeconds,
+      player,
+      camera,
+      enemies,
+      enemyGrid,
+      onSpecialWarning,
+    } = context;
 
     this.updateNormalWaves(dt, elapsedSeconds, camera, enemies);
     this.updateSpecialEvents(
@@ -168,7 +178,8 @@ export class WaveManager {
       onSpecialWarning,
     );
     this.updateEnemies(dt, player, camera, enemies);
-    this.applySoftSeparation(enemies);
+    enemyGrid.rebuild(enemies);
+    this.applySoftSeparation(enemies, enemyGrid);
   }
 
   private allocateEnemyId(): number {
@@ -568,7 +579,10 @@ export class WaveManager {
     }
   }
 
-  private applySoftSeparation(enemies: EnemyEntity[]): void {
+  private applySoftSeparation(
+    enemies: EnemyEntity[],
+    enemyGrid: SpatialGrid<EnemyEntity>,
+  ): void {
     const count = enemies.length;
     for (let i = 0; i < count; i += 1) {
       const a = enemies[i];
@@ -576,9 +590,21 @@ export class WaveManager {
         continue;
       }
 
-      for (let j = i + 1; j < count; j += 1) {
-        const b = enemies[j];
-        if (b === undefined || !b.alive || b.aiKind === "line_rush") {
+      const neighbors = enemyGrid.queryRadius(
+        a.x,
+        a.y,
+        a.radius,
+        this.neighborQueryBuffer,
+      );
+
+      for (let j = 0; j < neighbors.length; j += 1) {
+        const b = neighbors[j];
+        if (
+          b === undefined ||
+          !b.alive ||
+          b.aiKind === "line_rush" ||
+          b.id <= a.id
+        ) {
           continue;
         }
 
