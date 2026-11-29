@@ -12,11 +12,20 @@ const CHARACTER_MAP = new Map<string, CharacterConfig>(
 );
 
 const buildCharacterRosterSlots = (): readonly CharacterSlot[] => {
-  const slots: CharacterSlot[] = CHARACTER_CATALOG.map((character, index) => ({
-    kind: "unlocked",
-    slotIndex: index,
-    character,
-  }));
+  const slots: CharacterSlot[] = CHARACTER_CATALOG.map((character, index) =>
+    character.unlocked
+      ? {
+          kind: "unlocked",
+          slotIndex: index,
+          character,
+        }
+      : {
+          kind: "locked",
+          slotIndex: index,
+          label: "?",
+          hint: "추후 업데이트 예정",
+        },
+  );
 
   for (
     let slotIndex = slots.length;
@@ -40,7 +49,11 @@ export const CHARACTER_ROSTER_SLOTS: readonly CharacterSlot[] =
 export const getCharacterById = (id: string): CharacterConfig | undefined =>
   CHARACTER_MAP.get(id);
 
-export const getDefaultCharacter = (): CharacterConfig => TAMTAMBURIN_CHARACTER;
+export const getDefaultCharacter = (): CharacterConfig =>
+  CHARACTER_CATALOG.find((character) => character.unlocked) ??
+  TAMTAMBURIN_CHARACTER;
 
-export const resolveCharacterById = (id: string): CharacterConfig =>
-  getCharacterById(id) ?? getDefaultCharacter();
+export const resolveCharacterById = (id: string): CharacterConfig => {
+  const found = getCharacterById(id);
+  return found?.unlocked === true ? found : getDefaultCharacter();
+};

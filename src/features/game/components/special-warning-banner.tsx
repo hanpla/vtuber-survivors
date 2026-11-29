@@ -1,8 +1,15 @@
+import type { SpecialPatternType } from "@/features/stages/types";
+
 import type { SpecialWarningPayload } from "../types";
 import styles from "./special-warning-banner.module.css";
 
 export type SpecialWarningBannerProps = {
   warning: SpecialWarningPayload | null;
+};
+
+const SPECIAL_PATTERN_LABELS: Record<SpecialPatternType, string> = {
+  line_rush: "LINE RUSH",
+  circle_siege: "CIRCLE SIEGE",
 };
 
 const formatWarningText = (text: string): string => {
@@ -18,8 +25,7 @@ export function SpecialWarningBanner({ warning }: SpecialWarningBannerProps) {
     return null;
   }
 
-  const patternBadge =
-    warning.pattern === "line_rush" ? "LINE RUSH" : "CIRCLE SIEGE";
+  const patternBadge = SPECIAL_PATTERN_LABELS[warning.pattern];
 
   return (
     <div
