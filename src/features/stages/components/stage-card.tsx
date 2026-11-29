@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 
 import { PixelPanel } from "@/components/common/pixel-panel";
 import type { StageRecord } from "@/features/save/types";
+import { formatTimer } from "@/lib/utils";
 
 import type { StageConfig } from "../types";
 import styles from "./stage-card.module.css";
@@ -11,13 +12,6 @@ export type StageCardProps = {
   stageIndex: number;
   totalStages: number;
   record?: StageRecord;
-};
-
-const formatDuration = (totalSeconds: number): string => {
-  const safeSeconds = Math.max(0, Math.floor(totalSeconds));
-  const minutes = Math.floor(safeSeconds / 60);
-  const seconds = safeSeconds % 60;
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 };
 
 const createTilePreviewStyle = (
@@ -75,13 +69,13 @@ export function StageCard({
         <div className={styles.metaItem}>
           <dt className={styles.metaLabel}>목표 생존 시간</dt>
           <dd className={styles.metaValue}>
-            {formatDuration(stage.durationSeconds)}
+            {formatTimer(stage.durationSeconds)}
           </dd>
         </div>
         <div className={styles.metaItem}>
           <dt className={styles.metaLabel}>최고 생존 기록</dt>
           <dd className={styles.metaValue}>
-            {hasBestRecord ? formatDuration(record.bestSurvivalSeconds) : "--:--"}
+            {hasBestRecord ? formatTimer(record.bestSurvivalSeconds) : "--:--"}
           </dd>
         </div>
         <div className={styles.metaItem}>
