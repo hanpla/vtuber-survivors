@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 
 import { PixelButton } from "./pixel-button";
+import styles from "./confirm-dialog.module.css";
 
 export type ConfirmDialogProps = {
   isOpen: boolean;
@@ -59,20 +60,20 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={dialogRef}
-      className="pixel-dialog"
+      className={styles.dialog}
       aria-labelledby={titleId}
       aria-describedby={messageId}
       onClose={handleClose}
     >
-      <div className="pixel-dialog__body">
-        <h1 id={titleId} className="pixel-dialog__title">
+      <div className={styles.body}>
+        <h1 id={titleId} className={styles.title}>
           {title}
         </h1>
-        <p id={messageId} className="pixel-dialog__message">
+        <p id={messageId} className={styles.message}>
           {message}
         </p>
       </div>
-      <form method="dialog" className="pixel-dialog__actions">
+      <form method="dialog" className={styles.actions}>
         <PixelButton
           type="submit"
           value="cancel"

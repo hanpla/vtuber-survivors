@@ -1,5 +1,7 @@
 import type { HTMLAttributes, ReactNode } from "react";
 
+import styles from "./pixel-panel.module.css";
+
 export type PixelPanelTone = "default" | "elevated" | "inset";
 
 export type PixelPanelProps = Omit<HTMLAttributes<HTMLDivElement>, "title"> & {
@@ -18,8 +20,9 @@ export function PixelPanel({
   ...restProps
 }: PixelPanelProps) {
   const classes = [
-    "pixel-panel",
-    tone !== "default" ? `pixel-panel--${tone}` : "",
+    styles.panel,
+    tone === "elevated" ? styles.elevated : "",
+    tone === "inset" ? styles.inset : "",
     className ?? "",
   ]
     .filter(Boolean)
@@ -28,8 +31,8 @@ export function PixelPanel({
   return (
     <div className={classes} {...restProps}>
       {(title !== undefined || headerAction !== undefined) && (
-        <div className="pixel-panel__header">
-          {title !== undefined && <h2 className="pixel-panel__title">{title}</h2>}
+        <div className={styles.header}>
+          {title !== undefined && <h2 className={styles.title}>{title}</h2>}
           {headerAction}
         </div>
       )}

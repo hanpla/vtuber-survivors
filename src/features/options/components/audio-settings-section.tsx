@@ -2,6 +2,7 @@ import { useId } from "react";
 import type { ChangeEvent } from "react";
 
 import { PixelPanel } from "@/components/common/pixel-panel";
+import { PixelSlider } from "@/components/common/pixel-slider";
 import type { SaveOptions } from "@/features/save/types";
 
 import styles from "./options-view.module.css";
@@ -59,14 +60,12 @@ export function AudioSettingsSection({
                 </label>
                 <span className={styles.value}>{percent}%</span>
               </div>
-              <input
+              <PixelSlider
                 id={inputId}
-                type="range"
                 min={0}
                 max={100}
                 step={1}
                 value={percent}
-                className="pixel-slider"
                 onChange={handleSliderChange(key)}
               />
             </div>

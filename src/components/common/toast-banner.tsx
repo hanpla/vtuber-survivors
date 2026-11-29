@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 
+import styles from "./toast-banner.module.css";
+
 export type ToastTone = "success" | "error" | "info";
 
 export type ToastBannerProps = {
@@ -88,15 +90,15 @@ export function ToastBanner({
 
   const hasNativePopover = supportsPopoverApi();
   const toastClasses = [
-    "pixel-toast",
-    `pixel-toast--${tone}`,
-    !hasNativePopover && isOpen ? "pixel-toast--fallback-open" : "",
+    styles.toast,
+    styles[tone],
+    !hasNativePopover && isOpen ? styles.fallbackOpen : "",
   ]
     .filter(Boolean)
     .join(" ");
 
   return (
-    <div className="toast-region" role="region" aria-label="알림">
+    <div className={styles.region} role="region" aria-label="알림">
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {isOpen ? message : ""}
       </div>
@@ -109,10 +111,10 @@ export function ToastBanner({
           onFocus={handleFocusIn}
           onBlur={handleFocusOut}
         >
-          <p className="pixel-toast__message">{message}</p>
+          <p className={styles.message}>{message}</p>
           <button
             type="button"
-            className="pixel-toast__close"
+            className={styles.close}
             popoverTarget={toastId}
             popoverTargetAction="hide"
             aria-label="알림 닫기"

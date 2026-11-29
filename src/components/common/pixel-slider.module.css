@@ -1,0 +1,26 @@
+.slider {
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  background-color: var(--color-surface-inset);
+  border: var(--pixel-border-width) solid var(--color-border-strong);
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 24px;
+  background-color: var(--color-accent);
+  border: var(--pixel-border-width) solid var(--color-border-strong);
+  box-shadow: var(--pixel-shadow-sm);
+}
+
+.slider::-moz-range-thumb {
+  width: 16px;
+  height: 24px;
+  border-radius: 0;
+  background-color: var(--color-accent);
+  border: var(--pixel-border-width) solid var(--color-border-strong);
+  box-shadow: var(--pixel-shadow-sm);
+}

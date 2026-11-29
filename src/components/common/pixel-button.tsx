@@ -1,5 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
+import styles from "./pixel-button.module.css";
+
 export type PixelButtonVariant = "primary" | "secondary" | "danger";
 
 export type PixelButtonSize = "sm" | "md" | "lg";
@@ -24,10 +26,11 @@ export function PixelButton({
   ...restProps
 }: PixelButtonProps) {
   const classes = [
-    "pixel-btn",
-    `pixel-btn--${variant}`,
-    size !== "md" ? `pixel-btn--${size}` : "",
-    isFullWidth ? "pixel-btn--full" : "",
+    styles.button,
+    styles[variant],
+    size === "sm" ? styles.sm : "",
+    size === "lg" ? styles.lg : "",
+    isFullWidth ? styles.full : "",
     className ?? "",
   ]
     .filter(Boolean)
