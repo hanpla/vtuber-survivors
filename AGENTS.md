@@ -4,8 +4,8 @@
 
 - **Stack:** Vite + React 19 + TypeScript + HTML5 Canvas 2D
 - **Styling:**
-  - Keep global design tokens (`:root`), base reset, app shell, and shared `.pixel-*` primitives in `src/app/index.css`.
-  - Use co-located **CSS Modules (`*.module.css`)** for all feature- and component-specific styles (do not append feature styles to `src/app/index.css`).
+  - Keep only global design tokens (`:root`), base reset, `.sr-only`, and app shell layout classes (`.app-shell`, `.screen-*`) in `src/app/index.css`.
+  - Use co-located **CSS Modules (`*.module.css`)** for all common and feature component styles (do not append component styles to `src/app/index.css`).
 
 ## Always-On Directives (Read Before Any Task)
 
