@@ -17,8 +17,9 @@ src/
 │   └── index.css                # Design tokens and global base styles
 │
 ├── pages/                       # Thin top-level screens composing features (switched by app state)
-│   ├── <screen>-page.tsx        # Composes feature components and wires screen transition callbacks
-│   └── ...
+│   └── <screen>/                # 1 screen = 1 folder
+│       ├── <screen>-page.tsx    # Composes feature components and wires screen transition callbacks
+│       └── <screen>-page.module.css # Optional: co-located screen layout styles
 │
 ├── features/                    # Domain/business logic grouped by feature (1 slice = 1 folder)
 │   └── <feature>/
@@ -52,7 +53,7 @@ When creating a new file, determine its location using these rules:
 ### 2.1 `src/app/` & `src/pages/` — Thin App Shell & Screen Composition Layer
 
 - **`src/app/`:** Handles global providers (`providers.tsx`), root error boundary, global styles (`index.css`), and top-level state-based screen switching (`app.tsx`) only.
-- **`src/pages/`:** Thin top-level screens (`<screen>-page.tsx`) that compose one or more feature views and wire screen-level transition callbacks or shared context.
+- **`src/pages/`:** Thin top-level screens (`<screen>/<screen>-page.tsx`) that compose one or more feature views and wire screen-level transition callbacks or shared context.
 - **Prohibited:** Domain business logic, complex state machines, validation schemas, or large stateful components.
 
 ### 2.2 `src/features/<feature>/` — Domain Feature Layer
@@ -155,5 +156,5 @@ When adding a new feature or ticket:
 2. **Define domain contracts first:** Add validation schemas (`schema.ts`), pure types (`types.ts`), constants (`constants.ts`), and defaults (`defaults.ts`).
 3. **Implement state & pure domain logic:** Place pure logic in `utils.ts` or `lib/`, feature-level state in `store.ts`, and any persistence/API adapters in `api.ts` (or `api/*.ts`).
 4. **Decompose UI before coding:** Plan the thin top-level container, focused section/dialog subcomponents, and custom hooks (`hooks/use-*.ts`) before writing JSX.
-5. **Wire the screen:** Compose feature components inside a thin `src/pages/<screen>-page.tsx` and connect it to state-based screen switching in `src/app/`.
+5. **Wire the screen:** Compose feature components inside a thin `src/pages/<screen>/<screen>-page.tsx` and connect it to state-based screen switching in `src/app/`.
 6. **Co-locate tests:** Add unit/integration tests directly under `src/features/<feature>/` (or alongside the target module).
