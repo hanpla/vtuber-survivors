@@ -7,6 +7,7 @@ export type AudioVolumeOptions = {
 export type PlayBgmOptions = {
   fadeSeconds?: number;
   restartIfSame?: boolean;
+  loop?: boolean;
 };
 
 export type PlaySfxOptions = {

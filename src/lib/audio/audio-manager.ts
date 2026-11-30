@@ -255,9 +255,10 @@ export class AudioManager {
       this.activeBgm = null;
     }
 
+    const shouldLoop = options?.loop ?? true;
     const source = this.context.createBufferSource();
     source.buffer = buffer;
-    source.loop = true;
+    source.loop = shouldLoop;
 
     const trackGain = this.context.createGain();
     if (fadeSeconds > 0) {
@@ -271,11 +272,24 @@ export class AudioManager {
     trackGain.connect(this.bgmGain);
     source.start(now);
 
-    this.activeBgm = {
+    const nextTrack: ActiveBgmTrack = {
       key,
       source,
       gain: trackGain,
     };
+
+    if (!shouldLoop) {
+      source.onended = () => {
+        if (this.activeBgm === nextTrack) {
+          this.activeBgm = null;
+          this.currentBgmKey = null;
+        }
+        source.disconnect();
+        trackGain.disconnect();
+      };
+    }
+
+    this.activeBgm = nextTrack;
     this.currentBgmKey = key;
   }
 
