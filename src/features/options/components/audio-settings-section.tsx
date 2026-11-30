@@ -4,6 +4,8 @@ import type { ChangeEvent } from "react";
 import { PixelPanel } from "@/components/common/pixel-panel";
 import { PixelSlider } from "@/components/common/pixel-slider";
 import type { SaveOptions } from "@/features/save/types";
+import { SFX_KEY } from "@/lib/asset-manifest";
+import { audioManager } from "@/lib/audio/audio-manager";
 
 import styles from "./audio-settings-section.module.css";
 
@@ -45,6 +47,12 @@ export function AudioSettingsSection({
       onUpdateOptions({ [key]: Math.min(100, Math.max(0, percent)) / 100 });
     };
 
+  const handleSliderCommit = (key: VolumeKey) => () => {
+    if (key === "sfxVolume" || key === "masterVolume") {
+      audioManager.playSfx(SFX_KEY.UI_CLICK, { volumeScale: 0.85 });
+    }
+  };
+
   return (
     <PixelPanel title="사운드 설정">
       <div className={styles.sectionList}>
@@ -67,6 +75,8 @@ export function AudioSettingsSection({
                 step={1}
                 value={percent}
                 onChange={handleSliderChange(key)}
+                onPointerUp={handleSliderCommit(key)}
+                onKeyUp={handleSliderCommit(key)}
               />
             </div>
           );

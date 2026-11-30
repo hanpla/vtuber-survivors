@@ -1,3 +1,5 @@
+import { BGM_KEY } from "@/lib/asset-manifest";
+
 import type { StageConfig } from "../types";
 
 export const STAGE_1: StageConfig = {
@@ -6,6 +8,7 @@ export const STAGE_1: StageConfig = {
   subtitle: "도트 평원 라이브 (빠른 템포)",
   durationSeconds: 180,
   tileColors: ["#1F2638", "#263046"],
+  bgmKey: BGM_KEY.STAGE_1,
   normalWaves: [
     {
       startTime: 0,

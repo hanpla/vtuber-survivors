@@ -1,9 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import type { RunResult } from "@/features/game/types";
 import type { CompletedRunData } from "@/features/result/types";
 import { useSaveStore } from "@/features/save/store";
 import { getDefaultStage } from "@/features/stages/registry";
+import { BGM_KEY, SFX_KEY } from "@/lib/asset-manifest";
+import { audioManager } from "@/lib/audio/audio-manager";
 import { CharacterSelectPage } from "@/pages/character-select/character-select-page";
 import { GamePage } from "@/pages/game/game-page";
 import { LobbyPage } from "@/pages/lobby/lobby-page";
@@ -43,6 +45,37 @@ export function App() {
   const [completedRun, setCompletedRun] = useState<CompletedRunData | null>(
     null,
   );
+
+  useEffect(() => {
+    void audioManager.preloadSfx([SFX_KEY.UI_CLICK, SFX_KEY.UI_CONFIRM]);
+  }, []);
+
+  useEffect(() => {
+    switch (screen) {
+      case APP_SCREEN.LOBBY:
+      case APP_SCREEN.CHARACTER_SELECT:
+      case APP_SCREEN.STAGE_SELECT:
+      case APP_SCREEN.OPTIONS:
+        void audioManager.playBgm(BGM_KEY.LOBBY);
+        return;
+      case APP_SCREEN.RESULT:
+        if (completedRun?.isCleared) {
+          void audioManager.playBgm(BGM_KEY.RESULT_CLEAR, {
+            fadeSeconds: 0.25,
+            restartIfSame: true,
+          });
+        } else {
+          void audioManager.playBgm(BGM_KEY.RESULT_GAMEOVER, {
+            fadeSeconds: 0.1,
+            loop: false,
+            restartIfSame: true,
+          });
+        }
+        return;
+      case APP_SCREEN.GAME:
+        return;
+    }
+  }, [screen, completedRun?.isCleared]);
 
   const handleOpenCharacterSelect = (returnTo: CharacterSelectReturnScreen) => {
     setCharacterSelectReturnTo(returnTo);

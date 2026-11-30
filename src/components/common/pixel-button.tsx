@@ -1,10 +1,15 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
+
+import { SFX_KEY } from "@/lib/asset-manifest";
+import { audioManager } from "@/lib/audio/audio-manager";
 
 import styles from "./pixel-button.module.css";
 
 export type PixelButtonVariant = "primary" | "secondary" | "danger";
 
 export type PixelButtonSize = "sm" | "md" | "lg";
+
+export type PixelButtonSound = "ui_click" | "ui_confirm" | "none";
 
 export type PixelButtonProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
@@ -14,6 +19,7 @@ export type PixelButtonProps = Omit<
   variant?: PixelButtonVariant;
   size?: PixelButtonSize;
   isFullWidth?: boolean;
+  sound?: PixelButtonSound;
 };
 
 export function PixelButton({
@@ -21,8 +27,11 @@ export function PixelButton({
   variant = "secondary",
   size = "md",
   isFullWidth = false,
+  sound,
   type = "button",
   className,
+  onClick,
+  disabled,
   ...restProps
 }: PixelButtonProps) {
   const classes = [
@@ -36,8 +45,24 @@ export function PixelButton({
     .filter(Boolean)
     .join(" ");
 
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (!disabled && sound !== "none") {
+      const resolvedSound =
+        sound ??
+        (variant === "primary" ? SFX_KEY.UI_CONFIRM : SFX_KEY.UI_CLICK);
+      audioManager.playSfx(resolvedSound, { volumeScale: 0.75 });
+    }
+    onClick?.(event);
+  };
+
   return (
-    <button type={type} className={classes} {...restProps}>
+    <button
+      type={type}
+      className={classes}
+      disabled={disabled}
+      onClick={handleClick}
+      {...restProps}
+    >
       {children}
     </button>
   );

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { resolveCharacterById } from "@/features/characters/registry";
 import type { CharacterConfig } from "@/features/characters/types";
@@ -15,6 +15,8 @@ import { useSaveStore } from "@/features/save/store";
 import type { SaveOptions } from "@/features/save/types";
 import { resolveStageById } from "@/features/stages/registry";
 import type { StageConfig } from "@/features/stages/types";
+import { BGM_KEY } from "@/lib/asset-manifest";
+import { audioManager } from "@/lib/audio/audio-manager";
 
 import styles from "./game-page.module.css";
 
@@ -66,6 +68,20 @@ function GameSession({
 
   const isLevelUpOpen = levelUpPayload !== null;
   const isPauseModalOpen = (hudSnapshot?.isPaused ?? false) && !isLevelUpOpen;
+  const isBgmDucked = isLevelUpOpen || isPauseModalOpen;
+
+  useEffect(() => {
+    void audioManager.playBgm(stage.bgmKey ?? BGM_KEY.STAGE_1, {
+      restartIfSame: true,
+    });
+  }, [stage.bgmKey]);
+
+  useEffect(() => {
+    audioManager.setBgmDucked(isBgmDucked);
+    return () => {
+      audioManager.setBgmDucked(false);
+    };
+  }, [isBgmDucked]);
 
   return (
     <>
