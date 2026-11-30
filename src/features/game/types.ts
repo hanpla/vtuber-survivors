@@ -291,11 +291,24 @@ export type RunResult = {
   passives: readonly SkillSlotSnapshot[];
 };
 
+export type GameAudioEvent =
+  | "throw"
+  | "hit"
+  | "crit"
+  | "kill"
+  | "xp"
+  | "level_up"
+  | "warning"
+  | "special_cutin"
+  | "barrage_impact"
+  | "player_hit";
+
 export type GameEngineCallbacks = {
   onHudUpdate?: (snapshot: HudSnapshot) => void;
   onLevelUp?: (payload: LevelUpChoicePayload) => void;
   onSpecialWarning?: (payload: SpecialWarningPayload | null) => void;
   onSpecialCutIn?: (payload: SpecialCutInPayload | null) => void;
+  onAudioEvent?: (event: GameAudioEvent) => void;
   onGameEnd?: (result: RunResult) => void;
   onPauseToggle?: () => void;
 };

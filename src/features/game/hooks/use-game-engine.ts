@@ -4,15 +4,73 @@ import type { RefObject } from "react";
 import type { CharacterConfig } from "@/features/characters/types";
 import type { SaveOptions } from "@/features/save/types";
 import type { StageConfig } from "@/features/stages/types";
+import { SFX_KEY, type SfxKey } from "@/lib/asset-manifest";
+import { audioManager } from "@/lib/audio/audio-manager";
 
 import { GameEngine } from "../lib/game-engine";
 import type {
+  GameAudioEvent,
   GameEngineCallbacks,
   HudSnapshot,
   LevelUpChoicePayload,
   SpecialCutInPayload,
   SpecialWarningPayload,
 } from "../types";
+
+const COMBAT_SFX_KEYS: readonly SfxKey[] = [
+  SFX_KEY.THROW,
+  SFX_KEY.HIT,
+  SFX_KEY.CRIT,
+  SFX_KEY.KILL,
+  SFX_KEY.XP,
+  SFX_KEY.LEVEL_UP,
+  SFX_KEY.WARNING,
+  SFX_KEY.SPECIAL_CUTIN,
+  SFX_KEY.BARRAGE_IMPACT,
+  SFX_KEY.PLAYER_HIT,
+];
+
+const dispatchGameAudioEvent = (event: GameAudioEvent): void => {
+  switch (event) {
+    case "xp":
+      audioManager.playXpPickupSfx();
+      return;
+    case "throw":
+      audioManager.playSfx(SFX_KEY.THROW, { volumeScale: 0.55, jitter: 0.06 });
+      return;
+    case "hit":
+      audioManager.playSfx(SFX_KEY.HIT, { volumeScale: 0.55, jitter: 0.08 });
+      return;
+    case "crit":
+      audioManager.playSfx(SFX_KEY.CRIT, {
+        volumeScale: 0.85,
+        playbackRate: 1.08,
+        jitter: 0.05,
+      });
+      return;
+    case "kill":
+      audioManager.playSfx(SFX_KEY.KILL, { volumeScale: 0.65, jitter: 0.07 });
+      return;
+    case "player_hit":
+      audioManager.playSfx(SFX_KEY.PLAYER_HIT, { volumeScale: 0.9 });
+      return;
+    case "level_up":
+      audioManager.playSfx(SFX_KEY.LEVEL_UP, { volumeScale: 0.95 });
+      return;
+    case "warning":
+      audioManager.playSfx(SFX_KEY.WARNING, { volumeScale: 0.9 });
+      return;
+    case "special_cutin":
+      audioManager.playSfx(SFX_KEY.SPECIAL_CUTIN, { volumeScale: 1.0 });
+      return;
+    case "barrage_impact":
+      audioManager.playSfx(SFX_KEY.BARRAGE_IMPACT, {
+        volumeScale: 0.72,
+        jitter: 0.09,
+      });
+      return;
+  }
+};
 
 export type UseGameEngineParams = {
   character: CharacterConfig;
@@ -96,6 +154,10 @@ export const useGameEngine = ({
           setSpecialCutIn(payload);
           callbacksRef.current?.onSpecialCutIn?.(payload);
         },
+        onAudioEvent: (event) => {
+          dispatchGameAudioEvent(event);
+          callbacksRef.current?.onAudioEvent?.(event);
+        },
         onGameEnd: (result) => {
           setSpecialWarning(null);
           setSpecialCutIn(null);
@@ -125,6 +187,7 @@ export const useGameEngine = ({
     };
 
     syncCanvasSize();
+    void audioManager.preloadSfx(COMBAT_SFX_KEYS);
     engine.start();
 
     let resizeObserver: ResizeObserver | null = null;

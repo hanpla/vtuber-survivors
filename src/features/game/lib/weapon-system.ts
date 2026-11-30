@@ -66,6 +66,7 @@ type WeaponSlotUpdateContext = {
   effectiveAttackSpeed: number;
   enemyGrid: SpatialGrid<EnemyEntity>;
   projectiles: ProjectileEntity[];
+  onWeaponFired?: (kind: WeaponBehaviorKind) => void;
 };
 
 type ProjectileUpdateContext = {
@@ -492,6 +493,7 @@ const WEAPON_BEHAVIOR_STRATEGIES: WeaponBehaviorStrategyMap = {
           spec,
           context.projectiles,
         );
+        context.onWeaponFired?.("boomerang");
         runtime.setCooldown(slot.id, spec.cooldownSeconds);
       }
     },
@@ -525,6 +527,9 @@ const WEAPON_BEHAVIOR_STRATEGIES: WeaponBehaviorStrategyMap = {
           context.enemyGrid,
           context.projectiles,
         );
+        if (hasFired) {
+          context.onWeaponFired?.("homing");
+        }
         runtime.setCooldown(
           slot.id,
           hasFired ? spec.cooldownSeconds : HOMING_RETRY_COOLDOWN_SECONDS,
@@ -621,6 +626,7 @@ export class WeaponSystem {
     effectiveAttackSpeed: number,
     enemyGrid: SpatialGrid<EnemyEntity>,
     projectiles: ProjectileEntity[],
+    onWeaponFired?: (kind: WeaponBehaviorKind) => void,
   ): void {
     const slotContext: WeaponSlotUpdateContext = {
       dt,
@@ -628,6 +634,7 @@ export class WeaponSystem {
       effectiveAttackSpeed,
       enemyGrid,
       projectiles,
+      onWeaponFired,
     };
 
     for (const slot of weapons) {

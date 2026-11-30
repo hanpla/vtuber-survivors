@@ -86,6 +86,7 @@ export const updateXpGems = (
   dt: number,
   player: PlayerState,
   xpGems: XpGemEntity[],
+  onGemCollected?: () => void,
 ): number => {
   let gainedLevels = 0;
   const pickupRadiusSq = player.pickupRadius * player.pickupRadius;
@@ -117,6 +118,7 @@ export const updateXpGems = (
     if (dist <= collectDist || dist <= step) {
       gem.isAlive = false;
       player.xp += gem.value;
+      onGemCollected?.();
 
       while (player.xp >= player.requiredXp) {
         player.xp -= player.requiredXp;

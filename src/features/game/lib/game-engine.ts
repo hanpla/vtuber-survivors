@@ -11,6 +11,7 @@ import type {
   CameraState,
   DamageNumberEntity,
   EnemyEntity,
+  GameAudioEvent,
   GameEngineCallbacks,
   GameEngineConfig,
   HudSnapshot,
@@ -368,6 +369,8 @@ export class GameEngine {
       damageNumbers: this.damageNumbers,
       particles: this.particles,
       showDamageNumbers: this.options.showDamageNumbers,
+      onWeaponFired: this.handleWeaponFired,
+      onEnemyDamaged: this.handleEnemyDamaged,
       onEnemyKilled: this.handleEnemyKilled,
       onPlayerDamaged: this.handlePlayerDamaged,
       onBarrageImpact: this.handleBarrageImpact,
@@ -380,7 +383,12 @@ export class GameEngine {
     );
     this.combatSystem.update(combatContext);
 
-    const gainedLevels = updateXpGems(scaledDt, this.player, this.xpGems);
+    const gainedLevels = updateXpGems(
+      scaledDt,
+      this.player,
+      this.xpGems,
+      this.handleXpCollected,
+    );
 
     compactInPlace(this.enemies, isEntityAlive);
     compactInPlace(this.projectiles, isEntityAlive);
@@ -512,6 +520,7 @@ export class GameEngine {
     );
     this.currentLevelUpChoices = choices;
     this.emitHudSnapshot();
+    this.emitAudioEvent("level_up");
 
     this.callbacks.onLevelUp?.({
       level: this.player.level,
@@ -558,6 +567,14 @@ export class GameEngine {
     this.callbacks.onHudUpdate?.(this.getHudSnapshot());
   }
 
+  private emitAudioEvent(event: GameAudioEvent): void {
+    try {
+      this.callbacks.onAudioEvent?.(event);
+    } catch {
+      // Never allow audio callback failures to interrupt the game loop
+    }
+  }
+
   private readonly handleTimeScaleChange = (scale: number): void => {
     this.setTimeScale(scale);
   };
@@ -566,11 +583,24 @@ export class GameEngine {
     this.emitHudSnapshot();
   };
 
+  private readonly handleWeaponFired = (): void => {
+    this.emitAudioEvent("throw");
+  };
+
+  private readonly handleEnemyDamaged = (isCrit: boolean): void => {
+    this.emitAudioEvent(isCrit ? "crit" : "hit");
+  };
+
+  private readonly handleXpCollected = (): void => {
+    this.emitAudioEvent("xp");
+  };
+
   private readonly handleEnemyKilled = (enemy: EnemyEntity): void => {
     this.kills += 1;
     if (this.specialSystem.onEnemyKilled(this.player)) {
       this.emitHudSnapshot();
     }
+    this.emitAudioEvent("kill");
     spawnXpGem(this.xpGems, enemy.x, enemy.y, enemy.xpValue);
   };
 
@@ -580,6 +610,7 @@ export class GameEngine {
     shakeDuration: number,
   ): void => {
     this.triggerScreenShake(shakeIntensity, shakeDuration);
+    this.emitAudioEvent("player_hit");
     this.emitHudSnapshot();
   };
 
@@ -588,6 +619,7 @@ export class GameEngine {
     shakeDuration: number,
   ): void => {
     this.triggerScreenShake(shakeIntensity, shakeDuration);
+    this.emitAudioEvent("barrage_impact");
   };
 
   private readonly handleSpecialWarning = (
@@ -597,6 +629,7 @@ export class GameEngine {
       MIN_SPECIAL_WARNING_UI_SECONDS,
       payload.durationSeconds,
     );
+    this.emitAudioEvent("warning");
     this.callbacks.onSpecialWarning?.(payload);
   };
 
@@ -614,6 +647,7 @@ export class GameEngine {
       },
     );
     if (didTrigger) {
+      this.emitAudioEvent("special_cutin");
       this.emitHudSnapshot();
     }
   };

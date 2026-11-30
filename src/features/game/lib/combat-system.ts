@@ -48,6 +48,8 @@ export type CombatUpdateContext = {
   damageNumbers: DamageNumberEntity[];
   particles: ParticleEntity[];
   showDamageNumbers: boolean;
+  onWeaponFired?: () => void;
+  onEnemyDamaged?: (isCrit: boolean) => void;
   onEnemyKilled: (enemy: EnemyEntity) => void;
   onPlayerDamaged: (
     damage: number,
@@ -108,6 +110,7 @@ export class CombatSystem {
       effectiveAttackSpeed,
       enemyGrid,
       projectiles,
+      context.onWeaponFired,
     );
     this.resolveProjectileEnemyCollisions(context);
     this.resolveEnemyPlayerCollisions(context);
@@ -194,6 +197,7 @@ export class CombatSystem {
 
     enemy.hp -= damage;
     enemy.hitFlashTimer = ENEMY_HIT_FLASH_SECONDS;
+    context.onEnemyDamaged?.(isCrit);
 
     const resist = clamp01(enemy.knockbackResistance);
     const knockbackScale = 1 - resist;
