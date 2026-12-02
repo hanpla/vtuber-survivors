@@ -8,6 +8,10 @@ import {
   projectToScreenX,
   projectToScreenY,
 } from "./canvas-helpers";
+import type { SpriteCache } from "./sprite-cache";
+
+const TRAIL_ALPHA_STEPS = [0.1, 0.18, 0.28, 0.4] as const;
+const TRAIL_SCALE_STEPS = [0.76, 0.84, 0.91, 0.96] as const;
 
 export const renderBoomerangTambourine = (
   ctx: CanvasRenderingContext2D,
@@ -129,6 +133,85 @@ const renderHomingNote = (
   ctx.restore();
 };
 
+const drawRotatedSprite = (
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  screenX: number,
+  screenY: number,
+  drawSize: number,
+  rotation: number,
+  alpha: number,
+): void => {
+  const half = Math.round(drawSize * 0.5);
+  ctx.save();
+  if (alpha < 1) {
+    ctx.globalAlpha = alpha;
+  }
+  ctx.translate(screenX, screenY);
+  ctx.rotate(rotation);
+  ctx.drawImage(image, -half, -half, drawSize, drawSize);
+  ctx.restore();
+};
+
+const renderBoomerangTrail = (
+  ctx: CanvasRenderingContext2D,
+  projectile: ProjectileEntity,
+  viewport: ViewportBounds,
+  spriteImage: HTMLImageElement | null,
+  baseSize: number,
+): void => {
+  const trail = projectile.trail;
+  const count = projectile.trailCount ?? 0;
+  if (trail === undefined || count <= 0) {
+    return;
+  }
+
+  const capacity = trail.length;
+  const head = projectile.trailHead ?? 0;
+  const oldestIndex = (head - count + capacity) % capacity;
+
+  for (let i = 0; i < count; i += 1) {
+    const sample = trail[(oldestIndex + i) % capacity];
+    if (sample === undefined) {
+      continue;
+    }
+
+    const sx = projectToScreenX(sample.x, viewport.cameraLeft);
+    const sy = projectToScreenY(sample.y, viewport.cameraTop);
+    const stepIdx = Math.min(
+      TRAIL_ALPHA_STEPS.length - 1,
+      TRAIL_ALPHA_STEPS.length - count + i,
+    );
+    const alpha = TRAIL_ALPHA_STEPS[stepIdx] ?? 0.2;
+    const scale = TRAIL_SCALE_STEPS[stepIdx] ?? 0.85;
+
+    if (spriteImage !== null) {
+      drawRotatedSprite(
+        ctx,
+        spriteImage,
+        sx,
+        sy,
+        Math.max(12, Math.round(baseSize * scale)),
+        sample.rotation,
+        alpha,
+      );
+    } else {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      renderBoomerangTambourine(
+        ctx,
+        sx,
+        sy,
+        projectile.radius * scale,
+        sample.rotation,
+        projectile.color,
+        projectile.accentColor,
+      );
+      ctx.restore();
+    }
+  }
+};
+
 type ProjectileRenderFn = (
   ctx: CanvasRenderingContext2D,
   screenX: number,
@@ -175,6 +258,7 @@ export const renderProjectiles = (
   ctx: CanvasRenderingContext2D,
   projectiles: readonly ProjectileEntity[],
   viewport: ViewportBounds,
+  spriteCache: SpriteCache,
 ): void => {
   for (const projectile of projectiles) {
     if (!projectile.isAlive) {
@@ -184,6 +268,29 @@ export const renderProjectiles = (
     const screenX = projectToScreenX(projectile.x, viewport.cameraLeft);
     const screenY = projectToScreenY(projectile.y, viewport.cameraTop);
     if (!isInViewport(screenX, screenY, viewport)) {
+      continue;
+    }
+
+    const spriteImage =
+      projectile.spriteUrl !== undefined && projectile.spriteUrl.length > 0
+        ? spriteCache.getReadyImage(projectile.spriteUrl)
+        : null;
+    const drawSize = Math.max(16, Math.round(projectile.radius * 2.45));
+
+    if (projectile.visualKey === "boomerang_tambourine") {
+      renderBoomerangTrail(ctx, projectile, viewport, spriteImage, drawSize);
+    }
+
+    if (spriteImage !== null) {
+      drawRotatedSprite(
+        ctx,
+        spriteImage,
+        screenX,
+        screenY,
+        drawSize,
+        projectile.rotation,
+        1,
+      );
       continue;
     }
 

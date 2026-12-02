@@ -34,6 +34,7 @@ import {
   drawEntityShadowPath,
   ENTITY_SHADOW_COLOR,
   renderDamageNumbers,
+  renderDamageVignette,
   renderEntityShadow,
   renderParticles,
   renderTensionAura,
@@ -54,6 +55,7 @@ export type RenderSceneState = {
   specialWarnings: readonly ActiveSpecialWarning[];
   elapsedSeconds: number;
   tensionAuraColor: string;
+  damageVignetteAlpha: number;
   mouseScreen: Vec2;
 };
 
@@ -131,6 +133,7 @@ export class Renderer {
       specialWarnings,
       elapsedSeconds,
       tensionAuraColor,
+      damageVignetteAlpha,
       mouseScreen,
     } = scene;
 
@@ -183,7 +186,13 @@ export class Renderer {
       );
     }
 
-    renderXpGems(this.ctx, xpGems, this.viewport);
+    renderXpGems(
+      this.ctx,
+      xpGems,
+      this.viewport,
+      this.spriteCache,
+      elapsedSeconds,
+    );
     this.renderEnemies(enemies);
 
     renderEntityShadow(this.ctx, playerScreenX, playerScreenY, player.radius);
@@ -213,14 +222,29 @@ export class Renderer {
       player.visual.accentColor ?? "#F2B632",
     );
 
-    renderProjectiles(this.ctx, projectiles, this.viewport);
+    renderProjectiles(this.ctx, projectiles, this.viewport, this.spriteCache);
 
     if (barrageStrikes.length > 0) {
-      renderBarrageProjectiles(this.ctx, barrageStrikes, this.viewport);
+      renderBarrageProjectiles(
+        this.ctx,
+        barrageStrikes,
+        this.viewport,
+        this.spriteCache,
+      );
     }
 
     renderParticles(this.ctx, particles, this.viewport);
     renderDamageNumbers(this.ctx, damageNumbers, this.viewport);
+
+    if (damageVignetteAlpha > 0) {
+      renderDamageVignette(
+        this.ctx,
+        camera.viewportWidth,
+        camera.viewportHeight,
+        damageVignetteAlpha,
+      );
+    }
+
     renderCrosshair(this.ctx, mouseScreen.x, mouseScreen.y);
   }
 

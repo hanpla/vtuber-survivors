@@ -8,8 +8,11 @@ import {
   VIEWPORT_CULL_MARGIN,
 } from "./canvas-helpers";
 import { renderBoomerangTambourine } from "./projectile-renderer";
+import type { SpriteCache } from "./sprite-cache";
 
 const BARRAGE_TOP_CULL_MARGIN = 120;
+const BARRAGE_TAMBOURINE_DRAW_SIZE = 54;
+const BARRAGE_NOTE_DRAW_SIZE = 34;
 
 const renderBarrageNoteBomb = (
   ctx: CanvasRenderingContext2D,
@@ -131,23 +134,73 @@ export const renderBarrageTelegraphs = (
       );
       const fade = 1 - impactProgress;
 
+      // Ground scorch & warm stage glow residual mark that fades smoothly
+      ctx.globalAlpha = fade * 0.26;
+      ctx.fillStyle = "#1E222B";
+      ctx.beginPath();
+      ctx.ellipse(
+        screenX,
+        screenY,
+        Math.round(radius * 0.72),
+        Math.round(radius * 0.56),
+        0,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+
+      ctx.globalAlpha = fade * 0.22;
+      ctx.fillStyle = strike.accentColor;
+      ctx.beginPath();
+      ctx.ellipse(
+        screenX,
+        screenY,
+        Math.round(radius * 0.45),
+        Math.round(radius * 0.34),
+        0,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+
       // Brief bright impact flash fill
-      if (impactProgress < 0.45) {
-        ctx.globalAlpha = (1 - impactProgress / 0.45) * 0.45;
+      if (impactProgress < 0.35) {
+        ctx.globalAlpha = (1 - impactProgress / 0.35) * 0.48;
         ctx.fillStyle = "#FFF3CC";
         ctx.beginPath();
-        ctx.arc(screenX, screenY, Math.round(radius * 0.92), 0, Math.PI * 2);
+        ctx.arc(screenX, screenY, Math.round(radius * 0.9), 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Expanding shockwave ring
-      const shockRadius = Math.round(radius * (0.85 + impactProgress * 0.35));
-      ctx.globalAlpha = fade * 0.9;
-      ctx.strokeStyle = strike.accentColor;
-      ctx.lineWidth = Math.max(1, Math.round(5 * fade));
-      ctx.beginPath();
-      ctx.arc(screenX, screenY, shockRadius, 0, Math.PI * 2);
-      ctx.stroke();
+      // Primary outer expanding shockwave ring
+      const outerShockProgress = Math.min(1, impactProgress * 1.45);
+      const outerFade = 1 - outerShockProgress;
+      if (outerFade > 0) {
+        const outerRadius = Math.round(
+          radius * (0.72 + outerShockProgress * 0.52),
+        );
+        ctx.globalAlpha = outerFade * 0.92;
+        ctx.strokeStyle = strike.accentColor;
+        ctx.lineWidth = Math.max(1, Math.round(5 * outerFade));
+        ctx.beginPath();
+        ctx.arc(screenX, screenY, outerRadius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Secondary inner cream/orange echo shockwave ring
+      const innerShockProgress = Math.max(0, (impactProgress - 0.1) / 0.9);
+      const innerFade = 1 - innerShockProgress;
+      if (impactProgress >= 0.1 && innerFade > 0) {
+        const innerRadius = Math.round(
+          radius * (0.42 + innerShockProgress * 0.62),
+        );
+        ctx.globalAlpha = innerFade * 0.78;
+        ctx.strokeStyle = "#FFF3CC";
+        ctx.lineWidth = Math.max(1, Math.round(3 * innerFade));
+        ctx.beginPath();
+        ctx.arc(screenX, screenY, innerRadius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
   }
 
@@ -158,6 +211,7 @@ export const renderBarrageProjectiles = (
   ctx: CanvasRenderingContext2D,
   strikes: readonly SpecialBarrageStrikeEntity[],
   viewport: ViewportBounds,
+  spriteCache: SpriteCache,
 ): void => {
   for (const strike of strikes) {
     if (!strike.isAlive || strike.hasImpacted) {
@@ -200,6 +254,11 @@ export const renderBarrageProjectiles = (
     ctx.fillRect(screenX - 10, screenY - 40, 20, 28);
     ctx.restore();
 
+    const spriteImage =
+      strike.spriteUrl !== undefined && strike.spriteUrl.length > 0
+        ? spriteCache.getReadyImage(strike.spriteUrl)
+        : null;
+
     if (strike.variant === "tambourine") {
       // Giant glowing tambourine bomb
       ctx.save();
@@ -210,15 +269,49 @@ export const renderBarrageProjectiles = (
       ctx.fill();
       ctx.restore();
 
-      renderBoomerangTambourine(
-        ctx,
-        screenX,
-        screenY,
-        23,
-        strike.rotation,
-        strike.color,
-        strike.accentColor,
+      if (spriteImage !== null) {
+        const half = Math.round(BARRAGE_TAMBOURINE_DRAW_SIZE * 0.5);
+        ctx.save();
+        ctx.translate(screenX, screenY);
+        ctx.rotate(strike.rotation);
+        ctx.drawImage(
+          spriteImage,
+          -half,
+          -half,
+          BARRAGE_TAMBOURINE_DRAW_SIZE,
+          BARRAGE_TAMBOURINE_DRAW_SIZE,
+        );
+        ctx.restore();
+      } else {
+        renderBoomerangTambourine(
+          ctx,
+          screenX,
+          screenY,
+          23,
+          strike.rotation,
+          strike.color,
+          strike.accentColor,
+        );
+      }
+    } else if (spriteImage !== null) {
+      const half = Math.round(BARRAGE_NOTE_DRAW_SIZE * 0.5);
+      ctx.save();
+      ctx.translate(screenX, screenY);
+      ctx.rotate(Math.sin(strike.rotation * 0.25) * 0.28);
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = strike.accentColor;
+      ctx.beginPath();
+      ctx.arc(0, 2, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.drawImage(
+        spriteImage,
+        -half,
+        -half,
+        BARRAGE_NOTE_DRAW_SIZE,
+        BARRAGE_NOTE_DRAW_SIZE,
       );
+      ctx.restore();
     } else {
       renderBarrageNoteBomb(
         ctx,

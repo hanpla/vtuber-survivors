@@ -48,6 +48,10 @@ import {
 } from "./run-factory";
 import { SpatialGrid } from "./spatial-grid";
 import { SpecialSystem } from "./special-system";
+import {
+  spawnFootstepDustParticle,
+  spawnTensionMaxSparkle,
+} from "./vfx-system";
 import { WaveManager } from "./wave-manager";
 import { resetXpGemIds, spawnXpGem, updateXpGems } from "./xp-system";
 
@@ -55,6 +59,9 @@ const MAX_DT_SECONDS = 0.05;
 const HUD_EMIT_INTERVAL_SECONDS = 0.1;
 const DEFAULT_TENSION_AURA_COLOR = "#F5B700";
 const MIN_SPECIAL_WARNING_UI_SECONDS = 0.2;
+const FOOTSTEP_DUST_INTERVAL_SECONDS = 0.16;
+const TENSION_SPARKLE_INTERVAL_SECONDS = 0.18;
+const DAMAGE_VIGNETTE_DURATION_SECONDS = 0.28;
 
 const isEntityAlive = (entity: { isAlive: boolean }): boolean => entity.isAlive;
 
@@ -99,6 +106,9 @@ export class GameEngine {
   private rafId: number | null = null;
   private lastFrameTime = 0;
   private hudAccumulator = 0;
+  private footstepDustTimer = 0;
+  private tensionSparkleTimer = 0;
+  private damageVignetteTimer = 0;
 
   constructor(config: GameEngineConfig) {
     this.character = config.character;
@@ -327,6 +337,12 @@ export class GameEngine {
 
   private update(unscaledDt: number, scaledDt: number): void {
     this.elapsedSeconds += scaledDt;
+    if (this.damageVignetteTimer > 0) {
+      this.damageVignetteTimer = Math.max(
+        0,
+        this.damageVignetteTimer - unscaledDt,
+      );
+    }
 
     this.updatePlayer(scaledDt);
     updateCamera(
@@ -441,6 +457,41 @@ export class GameEngine {
     }
 
     const isMoving = move.x !== 0 || move.y !== 0;
+    if (isMoving) {
+      this.footstepDustTimer += dt;
+      if (this.footstepDustTimer >= FOOTSTEP_DUST_INTERVAL_SECONDS) {
+        this.footstepDustTimer %= FOOTSTEP_DUST_INTERVAL_SECONDS;
+        spawnFootstepDustParticle(
+          this.particles,
+          this.player.x,
+          this.player.y + this.player.radius - 2,
+          move.x,
+          move.y,
+        );
+      }
+    } else {
+      this.footstepDustTimer = FOOTSTEP_DUST_INTERVAL_SECONDS * 0.5;
+    }
+
+    if (
+      this.player.maxTensionStacks > 0 &&
+      this.player.tensionStacks >= this.player.maxTensionStacks
+    ) {
+      this.tensionSparkleTimer += dt;
+      if (this.tensionSparkleTimer >= TENSION_SPARKLE_INTERVAL_SECONDS) {
+        this.tensionSparkleTimer %= TENSION_SPARKLE_INTERVAL_SECONDS;
+        spawnTensionMaxSparkle(
+          this.particles,
+          this.player.x,
+          this.player.y,
+          this.player.radius,
+          this.tensionRules?.auraColor ?? DEFAULT_TENSION_AURA_COLOR,
+        );
+      }
+    } else {
+      this.tensionSparkleTimer = 0;
+    }
+
     if (this.player.hitFlashTimer > 0) {
       this.player.animState = "hit";
     } else if (this.specialSystem.isSpecialActive()) {
@@ -495,6 +546,10 @@ export class GameEngine {
       elapsedSeconds: this.elapsedSeconds,
       tensionAuraColor:
         this.tensionRules?.auraColor ?? DEFAULT_TENSION_AURA_COLOR,
+      damageVignetteAlpha:
+        this.damageVignetteTimer > 0
+          ? this.damageVignetteTimer / DAMAGE_VIGNETTE_DURATION_SECONDS
+          : 0,
       mouseScreen: this.inputManager.getMouseScreenPosition(),
     });
   }
@@ -609,6 +664,7 @@ export class GameEngine {
     shakeIntensity: number,
     shakeDuration: number,
   ): void => {
+    this.damageVignetteTimer = DAMAGE_VIGNETTE_DURATION_SECONDS;
     this.triggerScreenShake(shakeIntensity, shakeDuration);
     this.emitAudioEvent("player_hit");
     this.emitHudSnapshot();
