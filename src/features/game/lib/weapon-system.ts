@@ -19,6 +19,8 @@ const DEFAULT_BOOMERANG_MIN_OUTBOUND_SPEED = 110;
 const DEFAULT_BOOMERANG_RETURN_ACCEL = 1500;
 const DEFAULT_BOOMERANG_MAX_RETURN_SPEED = 640;
 const DEFAULT_BOOMERANG_SPIN_RAD_PER_SEC = 14;
+const BOOMERANG_TRAIL_CAPACITY = 4;
+const BOOMERANG_TRAIL_SAMPLE_INTERVAL = 0.025;
 
 export type DamageRollResult = {
   damage: number;
@@ -131,6 +133,7 @@ const fireBoomerangWeapon = (
       weaponId: config.id,
       kind: "boomerang",
       visualKey: config.projectileVisual,
+      spriteUrl: config.projectileSpriteUrl,
       x: player.x,
       y: player.y,
       vx: Math.cos(launchAngle) * config.launchSpeed,
@@ -152,6 +155,14 @@ const fireBoomerangWeapon = (
       returnAccel: config.returnAccel,
       maxReturnSpeed: config.maxReturnSpeed,
       spinRadPerSec: config.spinRadPerSec,
+      trail: Array.from({ length: BOOMERANG_TRAIL_CAPACITY }, () => ({
+        x: player.x,
+        y: player.y,
+        rotation: launchAngle,
+      })),
+      trailHead: 0,
+      trailCount: 0,
+      trailTimer: 0,
       hitCooldowns: new Map<number, number>(),
       color: config.icon.color,
       accentColor: config.icon.accentColor,
@@ -160,11 +171,39 @@ const fireBoomerangWeapon = (
   }
 };
 
+const recordBoomerangTrailSample = (
+  projectile: ProjectileEntity,
+  dt: number,
+): void => {
+  const trail = projectile.trail;
+  if (trail === undefined || trail.length === 0) {
+    return;
+  }
+
+  const nextTimer = (projectile.trailTimer ?? 0) + dt;
+  if (nextTimer < BOOMERANG_TRAIL_SAMPLE_INTERVAL) {
+    projectile.trailTimer = nextTimer;
+    return;
+  }
+
+  projectile.trailTimer = nextTimer - BOOMERANG_TRAIL_SAMPLE_INTERVAL;
+  const head = projectile.trailHead ?? 0;
+  const slot = trail[head];
+  if (slot !== undefined) {
+    slot.x = projectile.x;
+    slot.y = projectile.y;
+    slot.rotation = projectile.rotation;
+  }
+  projectile.trailHead = (head + 1) % trail.length;
+  projectile.trailCount = Math.min(trail.length, (projectile.trailCount ?? 0) + 1);
+};
+
 const updateBoomerangProjectile = (
   projectile: ProjectileEntity,
   context: ProjectileUpdateContext,
 ): void => {
   const { dt, player } = context;
+  recordBoomerangTrailSample(projectile, dt);
   const launchSpeed = projectile.launchSpeed ?? DEFAULT_BOOMERANG_LAUNCH_SPEED;
   const minOutboundSpeed =
     projectile.minOutboundSpeed ?? DEFAULT_BOOMERANG_MIN_OUTBOUND_SPEED;
@@ -284,6 +323,7 @@ const syncOrbitWeapon = (
         weaponId: config.id,
         kind: "orbit",
         visualKey: config.projectileVisual,
+        spriteUrl: config.projectileSpriteUrl,
         x: player.x + Math.cos(angle) * spec.orbitRadius,
         y: player.y + Math.sin(angle) * spec.orbitRadius,
         vx: -Math.sin(angle) * spec.orbitSpeedRadPerSec * spec.orbitRadius,
@@ -395,6 +435,7 @@ const fireHomingWeapon = (
       weaponId: config.id,
       kind: "homing",
       visualKey: config.projectileVisual,
+      spriteUrl: config.projectileSpriteUrl,
       x: player.x,
       y: player.y,
       vx: Math.cos(launchAngle) * spec.projectileSpeed,

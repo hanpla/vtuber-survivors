@@ -13,7 +13,7 @@ import type {
 const MIN_SPECIAL_CUT_IN_UI_SECONDS = 0.85;
 const SPECIAL_CUT_IN_UI_TAIL_SECONDS = 0.45;
 const BARRAGE_FALL_HEIGHT = 520;
-const BARRAGE_IMPACT_VISUAL_SECONDS = 0.22;
+const BARRAGE_IMPACT_VISUAL_SECONDS = 0.55;
 const BARRAGE_SPIN_RAD_PER_SEC = 10;
 
 export type SpecialTriggerCallbacks = {
@@ -240,6 +240,12 @@ export class SpecialSystem {
     special: BarrageSpecialConfig,
   ): void {
     const { barrage, icon } = special;
+    const variant = Math.random() < 0.6 ? "tambourine" : "note";
+    const spriteUrl =
+      variant === "tambourine"
+        ? barrage.projectileSpriteUrl
+        : barrage.noteSpriteUrl;
+
     barrageStrikes.push({
       id: this.allocateBarrageId(),
       targetX,
@@ -252,7 +258,8 @@ export class SpecialSystem {
       telegraphSeconds: barrage.telegraphSeconds,
       impactVisualSeconds: BARRAGE_IMPACT_VISUAL_SECONDS,
       hasImpacted: false,
-      variant: Math.random() < 0.6 ? "tambourine" : "note",
+      variant,
+      spriteUrl,
       rotation: Math.random() * Math.PI * 2,
       color: icon.color,
       accentColor: icon.accentColor,

@@ -15,6 +15,7 @@ import type {
   SpecialPatternType,
   StageConfig,
 } from "@/features/stages/types";
+import type { XpGemTier } from "@/lib/asset-manifest";
 import type { SpriteAnimationConfig } from "@/lib/sprite-types";
 
 export type { EnemyAiKind };
@@ -101,11 +102,18 @@ export type EnemyEntity = {
 
 export type ProjectileKind = WeaponBehaviorKind;
 
+export type ProjectileTrailSample = {
+  x: number;
+  y: number;
+  rotation: number;
+};
+
 export type ProjectileEntity = {
   id: number;
   weaponId: string;
   kind: ProjectileKind;
   visualKey: ProjectileVisualKey;
+  spriteUrl?: string;
   x: number;
   y: number;
   vx: number;
@@ -129,6 +137,10 @@ export type ProjectileEntity = {
   returnAccel?: number;
   maxReturnSpeed?: number;
   spinRadPerSec?: number;
+  trail?: ProjectileTrailSample[];
+  trailHead?: number;
+  trailCount?: number;
+  trailTimer?: number;
   orbitIndex?: number;
   orbitCount?: number;
   orbitRadius?: number;
@@ -147,6 +159,7 @@ export type XpGemEntity = {
   x: number;
   y: number;
   value: number;
+  tier: XpGemTier;
   radius: number;
   color: string;
   isMagnetized: boolean;
@@ -165,6 +178,8 @@ export type DamageNumberEntity = {
   isAlive: boolean;
 };
 
+export type ParticleShape = "square" | "spark" | "ring" | "note";
+
 export type ParticleEntity = {
   id: number;
   x: number;
@@ -173,6 +188,8 @@ export type ParticleEntity = {
   vy: number;
   size: number;
   color: string;
+  shape?: ParticleShape;
+  drag?: number;
   age: number;
   maxAge: number;
   isAlive: boolean;
@@ -193,6 +210,7 @@ export type SpecialBarrageStrikeEntity = {
   impactVisualSeconds: number;
   hasImpacted: boolean;
   variant: SpecialBarrageVariant;
+  spriteUrl?: string;
   rotation: number;
   color: string;
   accentColor: string;

@@ -21,6 +21,7 @@ import type { SpatialGrid } from "./spatial-grid";
 import {
   resetVfxIds,
   spawnBarrageExplosionParticles,
+  spawnCritSparkParticles,
   spawnDamageNumber,
   spawnDeathParticles,
   updateDamageNumbers,
@@ -197,6 +198,9 @@ export class CombatSystem {
 
     enemy.hp -= damage;
     enemy.hitFlashTimer = ENEMY_HIT_FLASH_SECONDS;
+    if (isCrit) {
+      spawnCritSparkParticles(context.particles, enemy.x, enemy.y);
+    }
     context.onEnemyDamaged?.(isCrit);
 
     const resist = clamp01(enemy.knockbackResistance);
@@ -231,6 +235,7 @@ export class CombatSystem {
         enemy.x,
         enemy.y,
         enemy.visual.placeholderColor,
+        enemy.radius,
       );
       applyKillToTension(context.player, context.tensionRules);
       context.onEnemyKilled(enemy);

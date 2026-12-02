@@ -1,3 +1,5 @@
+import type { XpGemTier } from "@/lib/asset-manifest";
+
 import type { PlayerState, XpGemEntity } from "../types";
 import { distanceSq, randomSigned } from "./math";
 
@@ -25,14 +27,14 @@ export const computeRequiredXp = (level: number): number => {
 
 const resolveXpGemAppearance = (
   value: number,
-): { radius: number; color: string } => {
+): { tier: XpGemTier; radius: number; color: string } => {
   if (value >= 25) {
-    return { radius: 7, color: "#C77DFF" };
+    return { tier: "large", radius: 7, color: "#FFD166" };
   }
   if (value >= 14) {
-    return { radius: 6, color: "#80ED99" };
+    return { tier: "medium", radius: 6, color: "#45E695" };
   }
-  return { radius: 5, color: "#4CC9F0" };
+  return { tier: "small", radius: 5, color: "#4CC9F0" };
 };
 
 export const spawnXpGem = (
@@ -63,6 +65,7 @@ export const spawnXpGem = (
     if (nearest !== null) {
       nearest.value += value;
       const updatedAppearance = resolveXpGemAppearance(nearest.value);
+      nearest.tier = updatedAppearance.tier;
       nearest.radius = updatedAppearance.radius;
       nearest.color = updatedAppearance.color;
       return;
@@ -75,6 +78,7 @@ export const spawnXpGem = (
     x: x + randomSigned() * XP_GEM_SCATTER_RADIUS,
     y: y + randomSigned() * XP_GEM_SCATTER_RADIUS,
     value,
+    tier: appearance.tier,
     radius: appearance.radius,
     color: appearance.color,
     isMagnetized: false,
