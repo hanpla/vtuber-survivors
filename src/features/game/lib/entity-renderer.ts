@@ -32,9 +32,13 @@ const resolveSpriteTrackKey = (
 };
 
 export class EntityRenderer {
-  private readonly spriteCache = new SpriteCache();
+  private readonly spriteCache: SpriteCache;
   private hitFlashCanvas: HTMLCanvasElement | null = null;
   private hitFlashCtx: CanvasRenderingContext2D | null = null;
+
+  constructor(spriteCache: SpriteCache = new SpriteCache()) {
+    this.spriteCache = spriteCache;
+  }
 
   public renderEntity(
     ctx: CanvasRenderingContext2D,

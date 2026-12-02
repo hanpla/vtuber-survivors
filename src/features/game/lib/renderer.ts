@@ -13,7 +13,7 @@ import type {
   XpGemEntity,
 } from "../types";
 import { EntityRenderer } from "./entity-renderer";
-import { renderInfiniteTileBackground } from "./rendering/background-renderer";
+import { BackgroundRenderer } from "./rendering/background-renderer";
 import {
   renderBarrageProjectiles,
   renderBarrageTelegraphs,
@@ -29,6 +29,7 @@ import {
   renderAimIndicator,
   renderCrosshair,
 } from "./rendering/reticle-renderer";
+import { SpriteCache } from "./rendering/sprite-cache";
 import {
   drawEntityShadowPath,
   ENTITY_SHADOW_COLOR,
@@ -62,7 +63,9 @@ const compareEnemyDepth = (a: EnemyEntity, b: EnemyEntity): number =>
 export class Renderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
-  private readonly entityRenderer = new EntityRenderer();
+  private readonly spriteCache = new SpriteCache();
+  private readonly backgroundRenderer = new BackgroundRenderer();
+  private readonly entityRenderer = new EntityRenderer(this.spriteCache);
   private readonly viewport: ViewportBounds = {
     cameraLeft: 0,
     cameraTop: 0,
@@ -140,7 +143,12 @@ export class Renderer {
     this.viewport.viewportWidth = camera.viewportWidth;
     this.viewport.viewportHeight = camera.viewportHeight;
 
-    renderInfiniteTileBackground(this.ctx, stage.tileColors, this.viewport);
+    this.backgroundRenderer.render(
+      this.ctx,
+      stage,
+      this.viewport,
+      this.spriteCache,
+    );
 
     const playerScreenX = projectToScreenX(player.x, this.viewport.cameraLeft);
     const playerScreenY = projectToScreenY(player.y, this.viewport.cameraTop);
@@ -218,7 +226,9 @@ export class Renderer {
 
   public destroy(): void {
     this.visibleEnemies.length = 0;
+    this.backgroundRenderer.clear();
     this.entityRenderer.clearCache();
+    this.spriteCache.clear();
   }
 
   private applyPixelPerfectContext(): void {
