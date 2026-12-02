@@ -1,13 +1,31 @@
-import { BGM_KEY } from "@/lib/asset-manifest";
+import { ASSET_PATHS, ASSET_SPECS, BGM_KEY } from "@/lib/asset-manifest";
 
 import type { StageConfig } from "../types";
 
 export const STAGE_1: StageConfig = {
   id: "stage_1",
   name: "Stage 1",
-  subtitle: "도트 평원 라이브 (빠른 템포)",
+  subtitle: "햇살 공원 라이브 (빠른 템포)",
   durationSeconds: 180,
-  tileColors: ["#1F2638", "#263046"],
+  tileColors: ["#7EB86A", "#74AE61"],
+  backgroundVisual: {
+    tileSize: ASSET_SPECS.STAGE_TILE.width,
+    tileUrls: [
+      `${ASSET_PATHS.TILES_PARK}/grass-01.png`,
+      `${ASSET_PATHS.TILES_PARK}/grass-02.png`,
+      `${ASSET_PATHS.TILES_PARK}/grass-03.png`,
+      `${ASSET_PATHS.TILES_PARK}/grass-04.png`,
+    ],
+    propUrls: [
+      `${ASSET_PATHS.TILES_PARK}/prop-daisy.png`,
+      `${ASSET_PATHS.TILES_PARK}/prop-dandelion.png`,
+      `${ASSET_PATHS.TILES_PARK}/prop-clover.png`,
+      `${ASSET_PATHS.TILES_PARK}/prop-pebbles.png`,
+      `${ASSET_PATHS.TILES_PARK}/prop-paver.png`,
+      `${ASSET_PATHS.TILES_PARK}/prop-leaves.png`,
+    ],
+    thumbnailUrl: `${ASSET_PATHS.TILES_PARK}/stage-1-preview.png`,
+  },
   bgmKey: BGM_KEY.STAGE_1,
   normalWaves: [
     {

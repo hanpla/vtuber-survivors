@@ -1,7 +1,8 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { PixelPanel } from "@/components/common/pixel-panel";
 import type { StageRecord } from "@/features/save/types";
+import { resolveAssetUrl } from "@/lib/asset-manifest";
 import { formatTimer } from "@/lib/utils";
 
 import type { StageConfig } from "../types";
@@ -32,8 +33,23 @@ export function StageCard({
   totalStages,
   record,
 }: StageCardProps) {
+  const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string | null>(
+    null,
+  );
   const isCleared = Boolean(record?.cleared);
   const hasBestRecord = record !== undefined && record.bestSurvivalSeconds > 0;
+  const rawThumbnailUrl = stage.backgroundVisual?.thumbnailUrl;
+  const resolvedThumbnailUrl =
+    rawThumbnailUrl !== undefined && rawThumbnailUrl.length > 0
+      ? resolveAssetUrl(rawThumbnailUrl)
+      : null;
+  const shouldShowThumbnail =
+    resolvedThumbnailUrl !== null &&
+    failedThumbnailUrl !== resolvedThumbnailUrl;
+
+  const handleThumbnailError = () => {
+    setFailedThumbnailUrl(resolvedThumbnailUrl);
+  };
 
   return (
     <PixelPanel className={styles.card}>
@@ -55,11 +71,24 @@ export function StageCard({
 
       <div
         className={styles.thumbnail}
-        style={createTilePreviewStyle(stage.tileColors)}
+        style={
+          shouldShowThumbnail ? undefined : createTilePreviewStyle(stage.tileColors)
+        }
         role="img"
-        aria-label={`${stage.name} 타일 맵 미리보기`}
+        aria-label={`${stage.name} 스테이지 미리보기`}
       >
-        <span className={styles.thumbnailTag}>TILE MAP PREVIEW</span>
+        {shouldShowThumbnail ? (
+          <img
+            src={resolvedThumbnailUrl}
+            alt=""
+            className={styles.thumbnailImage}
+            onError={handleThumbnailError}
+            draggable={false}
+          />
+        ) : null}
+        <span className={styles.thumbnailTag}>
+          {shouldShowThumbnail ? "STAGE PREVIEW" : "TILE MAP PREVIEW"}
+        </span>
         <span className={styles.thumbnailTag}>
           스페셜 웨이브 {stage.specialEvents.length}회
         </span>
