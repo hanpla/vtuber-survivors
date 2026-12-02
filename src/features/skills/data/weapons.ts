@@ -1,3 +1,5 @@
+import { ASSET_PATHS } from "@/lib/asset-manifest";
+
 import type {
   BoomerangWeaponConfig,
   HomingWeaponConfig,
@@ -18,6 +20,7 @@ export const BOOMERANG_TAMBOURINE_WEAPON: BoomerangWeaponConfig = {
     label: "TB",
   },
   projectileVisual: "boomerang_tambourine",
+  projectileSpriteUrl: `${ASSET_PATHS.SPRITES_PROJECTILES}/boomerang-tambourine.png`,
   knockbackImpulse: 14,
   hasInfinitePierce: true,
   hitCooldownSeconds: 0.25,

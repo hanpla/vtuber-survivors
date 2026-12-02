@@ -1,3 +1,5 @@
+import { ASSET_PATHS } from "@/lib/asset-manifest";
+
 import type { SpecialConfig } from "../types";
 
 export const TAMBOURINE_BARRAGE_LIVE_SPECIAL: SpecialConfig = {
@@ -26,6 +28,8 @@ export const TAMBOURINE_BARRAGE_LIVE_SPECIAL: SpecialConfig = {
     impactRadius: 75,
     baseDamage: 65,
     knockbackForce: 140,
+    projectileSpriteUrl: `${ASSET_PATHS.SPRITES_PROJECTILES}/barrage-tambourine.png`,
+    noteSpriteUrl: `${ASSET_PATHS.SPRITES_PROJECTILES}/barrage-note.png`,
   },
 };
 

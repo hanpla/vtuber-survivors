@@ -62,6 +62,14 @@ export const SFX_ASSET_PATHS: Record<SfxKey, string> = {
   [SFX_KEY.UI_CONFIRM]: `${ASSET_PATHS.AUDIO_SFX}/ui_confirm.ogg`,
 };
 
+export const XP_GEM_SPRITE_PATHS = {
+  small: `${ASSET_PATHS.SPRITES_PROJECTILES}/xp-gem-small.png`,
+  medium: `${ASSET_PATHS.SPRITES_PROJECTILES}/xp-gem-medium.png`,
+  large: `${ASSET_PATHS.SPRITES_PROJECTILES}/xp-gem-large.png`,
+} as const;
+
+export type XpGemTier = keyof typeof XP_GEM_SPRITE_PATHS;
+
 export const ASSET_SPECS = {
   CHARACTER_SPRITE: {
     width: 32,

@@ -8,6 +8,7 @@ import {
 } from "@/features/skills/registry";
 import { getEnemyById } from "@/features/stages/registry";
 import type { StageConfig } from "@/features/stages/types";
+import { XP_GEM_SPRITE_PATHS } from "@/lib/asset-manifest";
 import {
   dedupeAssetUrls,
   preloadAssets,
@@ -34,6 +35,9 @@ const collectRunImageUrls = (
     character.visual.cutInUrl,
     ...(stage.backgroundVisual?.tileUrls ?? []),
     ...(stage.backgroundVisual?.propUrls ?? []),
+    XP_GEM_SPRITE_PATHS.small,
+    XP_GEM_SPRITE_PATHS.medium,
+    XP_GEM_SPRITE_PATHS.large,
   ];
 
   const signatureWeapon = getWeaponById(character.signatureWeaponId);
@@ -54,6 +58,7 @@ const collectRunImageUrls = (
     candidates.push(
       special.icon.imageUrl,
       special.barrage.projectileSpriteUrl,
+      special.barrage.noteSpriteUrl,
     );
   }
 

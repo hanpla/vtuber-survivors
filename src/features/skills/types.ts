@@ -149,6 +149,7 @@ export type SpecialBarrageConfig = {
   baseDamage: number;
   knockbackForce: number;
   projectileSpriteUrl?: string;
+  noteSpriteUrl?: string;
 };
 
 type SpecialConfigBase = {
