@@ -68,6 +68,10 @@ export const XP_GEM_SPRITE_PATHS = {
   large: `${ASSET_PATHS.SPRITES_PROJECTILES}/xp-gem-large.png`,
 } as const;
 
+export const UI_ASSET_PATHS = {
+  TITLE_LOGO: `${ASSET_PATHS.UI}/title-logo.png`,
+} as const;
+
 export type XpGemTier = keyof typeof XP_GEM_SPRITE_PATHS;
 
 export const ASSET_SPECS = {
