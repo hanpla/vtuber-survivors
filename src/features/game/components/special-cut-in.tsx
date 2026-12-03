@@ -54,8 +54,10 @@ export function SpecialCutIn({ cutIn, characterVisual }: SpecialCutInProps) {
       aria-atomic="true"
     >
       <div className={styles.backdropFlash} aria-hidden="true" />
+      <div className={styles.impactFlash} aria-hidden="true" />
       <div className={styles.band}>
-        <div className={styles.stripe} aria-hidden="true" />
+        <div className={styles.speedLines} aria-hidden="true" />
+        <div className={`${styles.stripe} ${styles.stripeTop}`} aria-hidden="true" />
         <div className={styles.inner}>
           <div className={styles.portraitSlot}>
             {shouldShowCutInImage ? (
@@ -87,7 +89,7 @@ export function SpecialCutIn({ cutIn, characterVisual }: SpecialCutInProps) {
             <p className={styles.cutInTitle}>{cutIn.cutInText}</p>
           </div>
         </div>
-        <div className={styles.stripe} aria-hidden="true" />
+        <div className={`${styles.stripe} ${styles.stripeBottom}`} aria-hidden="true" />
       </div>
     </div>
   );

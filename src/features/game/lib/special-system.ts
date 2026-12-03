@@ -110,7 +110,7 @@ export class SpecialSystem {
       characterName: character.name,
       specialName: this.specialConfig.name,
       cutInText: this.specialConfig.cutInText,
-      durationSeconds: this.specialConfig.cutInDurationSeconds,
+      durationSeconds: this.cutInUiRemaining,
     });
 
     return true;
