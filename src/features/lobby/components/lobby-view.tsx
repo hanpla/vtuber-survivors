@@ -16,7 +16,7 @@ export type LobbyViewProps = {
   onOpenOptions: () => void;
 };
 
-const APP_VERSION_LABEL = "v0.1.0-mvp";
+const APP_VERSION_LABEL = "v0.2.0";
 const TITLE_LOGO_URL = resolveAssetUrl(UI_ASSET_PATHS.TITLE_LOGO);
 const PARK_GRASS_TILE_URL = resolveAssetUrl(
   `${ASSET_PATHS.TILES_PARK}/grass-01.png`,
