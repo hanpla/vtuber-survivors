@@ -1,3 +1,5 @@
+import { ASSET_PATHS } from "@/lib/asset-manifest";
+
 import type { FallbackBonusCardConfig, PassiveConfig } from "../types";
 
 export const TENSION_UP_PASSIVE: PassiveConfig = {
@@ -11,6 +13,7 @@ export const TENSION_UP_PASSIVE: PassiveConfig = {
     color: "#FFD166",
     accentColor: "#FF6B35",
     label: "UP",
+    imageUrl: `${ASSET_PATHS.ICONS_SKILLS}/tension-up.png`,
   },
   levelUpSummary: "처치당 공속 +1.5%, 이속 +1.0% (최대 20스택)",
   specialEffect: {

@@ -12,6 +12,7 @@ export const TAMBOURINE_BARRAGE_LIVE_SPECIAL: SpecialConfig = {
     color: "#FF6B35",
     accentColor: "#F5B700",
     label: "SP",
+    imageUrl: `${ASSET_PATHS.ICONS_SKILLS}/tambourine-barrage-live.png`,
   },
   maxGauge: 100,
   chargePerSecond: 2.0,

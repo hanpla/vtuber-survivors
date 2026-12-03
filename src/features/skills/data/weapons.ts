@@ -18,6 +18,7 @@ export const BOOMERANG_TAMBOURINE_WEAPON: BoomerangWeaponConfig = {
     color: "#F5B700",
     accentColor: "#FF6B35",
     label: "TB",
+    imageUrl: `${ASSET_PATHS.ICONS_SKILLS}/boomerang-tambourine.png`,
   },
   projectileVisual: "boomerang_tambourine",
   projectileSpriteUrl: `${ASSET_PATHS.SPRITES_PROJECTILES}/boomerang-tambourine.png`,

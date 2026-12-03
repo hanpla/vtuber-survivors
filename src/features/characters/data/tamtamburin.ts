@@ -1,3 +1,5 @@
+import { ASSET_PATHS, ASSET_SPECS } from "@/lib/asset-manifest";
+
 import type { CharacterConfig } from "../types";
 
 export const TAMTAMBURIN_CHARACTER: CharacterConfig = {
@@ -11,6 +13,21 @@ export const TAMTAMBURIN_CHARACTER: CharacterConfig = {
     placeholderColor: "#F5B700",
     placeholderShape: "circle",
     accentColor: "#FF6B35",
+    portraitUrl: `${ASSET_PATHS.ILLUSTRATIONS_CHARACTERS}/tamtamburin-portrait.png`,
+    cutInUrl: `${ASSET_PATHS.ILLUSTRATIONS_CHARACTERS}/tamtamburin-cutin.png`,
+    spriteConfig: {
+      sheetUrl: `${ASSET_PATHS.SPRITES_CHARACTERS}/tamtamburin-sheet.png`,
+      frameWidth: ASSET_SPECS.CHARACTER_SPRITE.width,
+      frameHeight: ASSET_SPECS.CHARACTER_SPRITE.height,
+      scale: 2,
+      anchorX: 0.5,
+      anchorY: 0.7,
+      animations: {
+        idle: { row: 0, frames: 4, fps: 5, loop: true },
+        walk: { row: 1, frames: 4, fps: 10, loop: true },
+        special: { row: 2, frames: 4, fps: 10, loop: true },
+      },
+    },
   },
   baseStats: {
     maxHp: 100,
