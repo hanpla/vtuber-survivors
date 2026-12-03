@@ -2,11 +2,7 @@ import { useState } from "react";
 
 import { PixelButton } from "@/components/common/pixel-button";
 import { PixelPanel } from "@/components/common/pixel-panel";
-import {
-  ASSET_PATHS,
-  resolveAssetUrl,
-  UI_ASSET_PATHS,
-} from "@/lib/asset-manifest";
+import { resolveAssetUrl, UI_ASSET_PATHS } from "@/lib/asset-manifest";
 
 import styles from "./lobby-view.module.css";
 
@@ -18,9 +14,6 @@ export type LobbyViewProps = {
 
 const APP_VERSION_LABEL = "v0.2.0";
 const TITLE_LOGO_URL = resolveAssetUrl(UI_ASSET_PATHS.TITLE_LOGO);
-const PARK_GRASS_TILE_URL = resolveAssetUrl(
-  `${ASSET_PATHS.TILES_PARK}/grass-01.png`,
-);
 
 export function LobbyView({
   onOpenStageSelect,
@@ -34,31 +27,8 @@ export function LobbyView({
   };
 
   return (
-    <div className={styles.stageWrap}>
-      <div className={styles.parkBackdrop} aria-hidden="true">
-        <div className={styles.skyGlow} />
-        <div className={styles.cloudBand} />
-        <div className={styles.floatLayer}>
-          <span className={`${styles.floatNote} ${styles.floatA}`}>♪</span>
-          <span className={`${styles.floatPetal} ${styles.floatB}`} />
-          <span className={`${styles.floatNote} ${styles.floatC}`}>♫</span>
-          <span className={`${styles.floatPetal} ${styles.floatD}`} />
-          <span className={`${styles.floatSparkle} ${styles.floatE}`} />
-          <span className={`${styles.floatNote} ${styles.floatF}`}>♪</span>
-          <span className={`${styles.floatPetal} ${styles.floatG}`} />
-          <span className={`${styles.floatSparkle} ${styles.floatH}`} />
-        </div>
-        <div className={styles.parkHorizon} />
-        <div
-          className={styles.parkGrass}
-          style={{ backgroundImage: `url("${PARK_GRASS_TILE_URL}")` }}
-        />
-      </div>
-
-      <section
-        className={`screen-container screen-container--narrow ${styles.foreground}`}
-      >
-        <PixelPanel tone="elevated" className={styles.panel}>
+    <section className="screen-container screen-container--narrow">
+      <PixelPanel tone="elevated" className={styles.panel}>
           <header className={styles.logo}>
             <p className={styles.eyebrow}>PIXEL BULLET HEAVEN</p>
             <h1 className={styles.titleHeading}>
@@ -106,11 +76,10 @@ export function LobbyView({
             </PixelButton>
           </nav>
 
-          <footer className={styles.footer}>
-            <p className={styles.version}>{APP_VERSION_LABEL}</p>
-          </footer>
-        </PixelPanel>
-      </section>
-    </div>
+        <footer className={styles.footer}>
+          <p className={styles.version}>{APP_VERSION_LABEL}</p>
+        </footer>
+      </PixelPanel>
+    </section>
   );
 }
