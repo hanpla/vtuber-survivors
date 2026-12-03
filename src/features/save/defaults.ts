@@ -7,9 +7,9 @@ export const DEFAULT_CHARACTER_ID = "tamtamburin";
 export const MAX_RECENT_RUNS = 20;
 
 export const DEFAULT_SAVE_OPTIONS: Readonly<SaveOptions> = {
-  masterVolume: 0.8,
-  bgmVolume: 0.7,
-  sfxVolume: 0.8,
+  masterVolume: 0.5,
+  bgmVolume: 0.5,
+  sfxVolume: 0.5,
   showDamageNumbers: true,
   screenShake: true,
 };

@@ -27,9 +27,9 @@ type WebkitAudioWindow = Window & {
 };
 
 const DEFAULT_VOLUMES: AudioVolumeOptions = {
-  masterVolume: 0.8,
-  bgmVolume: 0.7,
-  sfxVolume: 0.85,
+  masterVolume: 0.5,
+  bgmVolume: 0.5,
+  sfxVolume: 0.5,
 };
 
 const GAIN_RAMP_TIME_CONSTANT = 0.015;
