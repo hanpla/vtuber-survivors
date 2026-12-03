@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
+import {
+  OutgameBackdrop,
+  type OutgameBackdropVariant,
+} from "@/components/layout/outgame-backdrop";
 import type { RunResult } from "@/features/game/types";
 import type { CompletedRunData } from "@/features/result/types";
 import { useSaveStore } from "@/features/save/store";
@@ -30,6 +34,26 @@ type ActiveGameSession = {
   sessionId: number;
   stageId: string;
   characterId: string;
+};
+
+const resolveBackdropVariant = (
+  screen: AppScreen,
+  isCleared?: boolean,
+): OutgameBackdropVariant | null => {
+  switch (screen) {
+    case APP_SCREEN.LOBBY:
+      return "lobby";
+    case APP_SCREEN.STAGE_SELECT:
+      return "stage-select";
+    case APP_SCREEN.CHARACTER_SELECT:
+      return "character-select";
+    case APP_SCREEN.OPTIONS:
+      return "options";
+    case APP_SCREEN.RESULT:
+      return isCleared ? "result-clear" : "result-gameover";
+    case APP_SCREEN.GAME:
+      return null;
+  }
 };
 
 export function App() {
@@ -184,8 +208,13 @@ export function App() {
     }
   };
 
+  const backdropVariant = resolveBackdropVariant(screen, completedRun?.isCleared);
+
   return (
     <div className="app-shell">
+      {backdropVariant !== null && (
+        <OutgameBackdrop variant={backdropVariant} />
+      )}
       <main className="screen-stage">{renderScreen()}</main>
     </div>
   );
