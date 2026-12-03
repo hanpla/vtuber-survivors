@@ -1,3 +1,5 @@
+import { ASSET_PATHS, ASSET_SPECS } from "@/lib/asset-manifest";
+
 import type { EnemyConfig } from "../types";
 
 export const MOB_1_ENEMY: EnemyConfig = {
@@ -14,6 +16,20 @@ export const MOB_1_ENEMY: EnemyConfig = {
   visual: {
     placeholderColor: "#4CC9F0",
     placeholderShape: "circle",
+    spriteConfig: {
+      sheetUrl: `${ASSET_PATHS.SPRITES_ENEMIES}/mob-1-sheet.png`,
+      frameWidth: ASSET_SPECS.ENEMY_SMALL_SPRITE.width,
+      frameHeight: ASSET_SPECS.ENEMY_SMALL_SPRITE.height,
+      scale: 1.75,
+      anchorX: 0.5,
+      anchorY: 0.7,
+      offsetY: 1,
+      animations: {
+        idle: { row: 0, frames: 4, fps: 5, loop: true },
+        walk: { row: 1, frames: 4, fps: 8, loop: true },
+        special: { row: 1, frames: 4, fps: 8, loop: true },
+      },
+    },
   },
 };
 
@@ -31,6 +47,20 @@ export const MOB_2_ENEMY: EnemyConfig = {
   visual: {
     placeholderColor: "#80ED99",
     placeholderShape: "triangle",
+    spriteConfig: {
+      sheetUrl: `${ASSET_PATHS.SPRITES_ENEMIES}/mob-2-sheet.png`,
+      frameWidth: ASSET_SPECS.ENEMY_SMALL_SPRITE.width,
+      frameHeight: ASSET_SPECS.ENEMY_SMALL_SPRITE.height,
+      scale: 1.5,
+      anchorX: 0.5,
+      anchorY: 0.72,
+      offsetY: 1,
+      animations: {
+        idle: { row: 0, frames: 4, fps: 6, loop: true },
+        walk: { row: 1, frames: 4, fps: 12, loop: true },
+        special: { row: 1, frames: 4, fps: 12, loop: true },
+      },
+    },
   },
 };
 
@@ -48,6 +78,20 @@ export const MOB_3_ENEMY: EnemyConfig = {
   visual: {
     placeholderColor: "#9D4EDD",
     placeholderShape: "square",
+    spriteConfig: {
+      sheetUrl: `${ASSET_PATHS.SPRITES_ENEMIES}/mob-3-sheet.png`,
+      frameWidth: ASSET_SPECS.ENEMY_LARGE_SPRITE.width,
+      frameHeight: ASSET_SPECS.ENEMY_LARGE_SPRITE.height,
+      scale: 1.75,
+      anchorX: 0.5,
+      anchorY: 0.72,
+      offsetY: 0,
+      animations: {
+        idle: { row: 0, frames: 4, fps: 4, loop: true },
+        walk: { row: 1, frames: 4, fps: 6, loop: true },
+        special: { row: 1, frames: 4, fps: 6, loop: true },
+      },
+    },
   },
 };
 
@@ -66,6 +110,20 @@ export const MOB_RUSH_ENEMY: EnemyConfig = {
     placeholderColor: "#FF595E",
     placeholderShape: "diamond",
     strokeColor: "#FFD166",
+    spriteConfig: {
+      sheetUrl: `${ASSET_PATHS.SPRITES_ENEMIES}/mob-rush-sheet.png`,
+      frameWidth: ASSET_SPECS.ENEMY_SMALL_SPRITE.width,
+      frameHeight: ASSET_SPECS.ENEMY_SMALL_SPRITE.height,
+      scale: 1.75,
+      anchorX: 0.5,
+      anchorY: 0.7,
+      offsetY: 1,
+      animations: {
+        idle: { row: 0, frames: 4, fps: 6, loop: true },
+        walk: { row: 1, frames: 4, fps: 14, loop: true },
+        special: { row: 1, frames: 4, fps: 14, loop: true },
+      },
+    },
   },
 };
 
@@ -85,6 +143,20 @@ export const MOB_SIEGE_ENEMY: EnemyConfig = {
     placeholderColor: "#C9184A",
     placeholderShape: "octagon",
     strokeColor: "#FFCCD5",
+    spriteConfig: {
+      sheetUrl: `${ASSET_PATHS.SPRITES_ENEMIES}/mob-siege-sheet.png`,
+      frameWidth: ASSET_SPECS.ENEMY_LARGE_SPRITE.width,
+      frameHeight: ASSET_SPECS.ENEMY_LARGE_SPRITE.height,
+      scale: 1.75,
+      anchorX: 0.5,
+      anchorY: 0.72,
+      offsetY: -1,
+      animations: {
+        idle: { row: 0, frames: 4, fps: 4, loop: true },
+        walk: { row: 1, frames: 4, fps: 7, loop: true },
+        special: { row: 1, frames: 4, fps: 7, loop: true },
+      },
+    },
   },
 };
 
