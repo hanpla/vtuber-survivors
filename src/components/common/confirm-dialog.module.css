@@ -21,7 +21,7 @@
 }
 
 .dialog::backdrop {
-  background-color: rgb(10 12 18 / 0.72);
+  background-color: var(--color-backdrop-dim);
   overflow: hidden;
   overscroll-behavior: contain;
 }

@@ -1,41 +1,50 @@
 :root {
-  /* Palette: Arcade Cabinet Dark Slate + Warm Gold Accent */
-  --color-bg: #181b22;
-  --color-bg-grid: #202530;
-  --color-surface: #232834;
-  --color-surface-elevated: #2d3444;
-  --color-surface-inset: #15181f;
+  /* Palette: HoloCure-inspired Warm Cream & Sky Pop */
+  --color-bg: #7ec8f2;
+  --color-bg-grid: rgba(255, 255, 255, 0.22);
+  --color-surface: #fffdf6;
+  --color-surface-elevated: #ffffff;
+  --color-surface-inset: #ebf4fc;
 
-  --color-text: #f3f1ea;
-  --color-text-muted: #a9b2c3;
-  --color-text-inverse: #15181f;
+  --color-text: #1c2b48;
+  --color-text-muted: #526585;
+  --color-text-inverse: #1c2b48;
+  --color-text-on-dark: #fffdf6;
+  --color-text-on-dark-muted: #b9cde4;
+  --color-accent-text: #a45e00;
 
-  --color-border: #4b566e;
-  --color-border-strong: #0d0f14;
-  --color-border-highlight: #6c7a96;
+  --color-border: #9ab8d9;
+  --color-border-strong: #1c2b48;
+  --color-border-highlight: #ffffff;
 
-  --color-accent: #f2b632;
-  --color-accent-hover: #ffd15c;
-  --color-accent-active: #d4981c;
+  --color-accent: #ffbe2e;
+  --color-accent-hover: #ffd159;
+  --color-accent-active: #e5a114;
 
-  --color-secondary: #394257;
-  --color-secondary-hover: #47536d;
-  --color-secondary-active: #2e3648;
+  --color-secondary: #dff1ff;
+  --color-secondary-hover: #c7e6ff;
+  --color-secondary-active: #b0dbff;
 
-  --color-danger: #d9485b;
-  --color-danger-hover: #ea6072;
-  --color-danger-active: #b83748;
+  --color-danger: #e24a5f;
+  --color-danger-hover: #f06276;
+  --color-danger-active: #c4364a;
 
-  --color-success: #38b764;
-  --color-info: #4ea8de;
-  --color-warning: #f2b632;
+  --color-success: #24944d;
+  --color-info: #2d9cdb;
+  --color-warning: #f2a922;
+
+  /* In-game HUD & Overlay High-Contrast Tokens */
+  --color-hud-surface: rgba(24, 38, 68, 0.9);
+  --color-hud-surface-soft: rgba(24, 38, 68, 0.72);
+  --color-hud-border: #76a6d8;
+  --color-backdrop-dim: rgba(22, 37, 68, 0.58);
 
   /* Pixel Geometry & Shadows */
   --pixel-border-width: 2px;
   --pixel-radius: 0px;
-  --pixel-shadow-sm: 2px 2px 0 var(--color-border-strong);
-  --pixel-shadow-md: 4px 4px 0 var(--color-border-strong);
-  --pixel-shadow-lg: 6px 6px 0 var(--color-border-strong);
+  --pixel-shadow-sm: 2px 2px 0 rgba(28, 43, 72, 0.38);
+  --pixel-shadow-md: 4px 4px 0 rgba(28, 43, 72, 0.42);
+  --pixel-shadow-lg: 6px 6px 0 rgba(28, 43, 72, 0.45);
 
   /* Typography */
   --font-pixel:
@@ -102,7 +111,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 3px solid var(--color-border-strong);
   outline-offset: 2px;
 }
 
