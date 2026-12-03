@@ -1,7 +1,8 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { CharacterAvatar } from "@/features/characters/components/character-avatar";
 import type { CharacterVisualConfig } from "@/features/characters/types";
+import { resolveAssetUrl } from "@/lib/asset-manifest";
 
 import type { SpecialCutInPayload } from "../types";
 import styles from "./special-cut-in.module.css";
@@ -18,6 +19,8 @@ type CutInThemeStyle = CSSProperties & {
 };
 
 export function SpecialCutIn({ cutIn, characterVisual }: SpecialCutInProps) {
+  const [failedCutInUrl, setFailedCutInUrl] = useState<string | null>(null);
+
   if (cutIn === null) {
     return null;
   }
@@ -28,6 +31,18 @@ export function SpecialCutIn({ cutIn, characterVisual }: SpecialCutInProps) {
     "--cutin-primary": characterVisual.placeholderColor,
     "--cutin-accent":
       characterVisual.accentColor ?? characterVisual.placeholderColor,
+  };
+
+  const rawCutInUrl = characterVisual.cutInUrl;
+  const resolvedCutInUrl =
+    rawCutInUrl !== undefined && rawCutInUrl.length > 0
+      ? resolveAssetUrl(rawCutInUrl)
+      : null;
+  const shouldShowCutInImage =
+    resolvedCutInUrl !== null && failedCutInUrl !== resolvedCutInUrl;
+
+  const handleCutInError = () => {
+    setFailedCutInUrl(resolvedCutInUrl);
   };
 
   return (
@@ -43,11 +58,23 @@ export function SpecialCutIn({ cutIn, characterVisual }: SpecialCutInProps) {
         <div className={styles.stripe} aria-hidden="true" />
         <div className={styles.inner}>
           <div className={styles.portraitSlot}>
-            <CharacterAvatar
-              visual={characterVisual}
-              name={cutIn.characterName}
-              size="lg"
-            />
+            {shouldShowCutInImage ? (
+              <div className={styles.cutInFrame}>
+                <img
+                  src={resolvedCutInUrl}
+                  alt={`${cutIn.characterName} 필살기 컷인`}
+                  className={styles.cutInImage}
+                  onError={handleCutInError}
+                  draggable={false}
+                />
+              </div>
+            ) : (
+              <CharacterAvatar
+                visual={characterVisual}
+                name={cutIn.characterName}
+                size="lg"
+              />
+            )}
           </div>
 
           <div className={styles.textBlock}>

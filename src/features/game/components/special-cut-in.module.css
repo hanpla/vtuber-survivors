@@ -90,6 +90,23 @@
     cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+.cutInFrame {
+  width: 224px;
+  height: 126px;
+  overflow: hidden;
+  background-color: var(--color-surface-inset);
+}
+
+.cutInImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
 .textBlock {
   display: flex;
   flex-direction: column;
