@@ -8,8 +8,8 @@
   background-color: var(--color-surface-inset);
   border: var(--pixel-border-width) solid var(--color-border-strong);
   box-shadow:
-    inset 2px 2px 0 rgba(255, 255, 255, 0.08),
-    inset -2px -2px 0 var(--color-border-strong);
+    inset 2px 2px 0 rgba(255, 255, 255, 0.6),
+    inset -2px -2px 0 rgba(28, 43, 72, 0.2);
 }
 
 .portraitImage {

@@ -102,7 +102,7 @@
   font-family: var(--font-pixel);
   font-size: 1.25rem;
   color: #ffe680;
-  text-shadow: 2px 2px 0 rgba(13, 15, 20, 0.75);
+  text-shadow: 2px 2px 0 rgba(28, 43, 72, 0.65);
   animation: floatUpNote 8.5s ease-in-out infinite;
 }
 
@@ -110,7 +110,7 @@
   width: 10px;
   height: 8px;
   background-color: #ffd1dc;
-  border: 2px solid rgba(21, 24, 31, 0.55);
+  border: 2px solid rgba(28, 43, 72, 0.45);
   box-shadow: inset 2px 2px 0 #fff5f8;
   animation: driftPetal 10.5s linear infinite;
 }
@@ -184,7 +184,7 @@
   flex-direction: column;
   gap: var(--space-5);
   text-align: center;
-  background-color: rgba(35, 40, 52, 0.92);
+  background-color: rgba(255, 253, 246, 0.94);
   backdrop-filter: blur(4px);
 }
 
@@ -192,13 +192,14 @@
   padding: var(--space-5) var(--space-4) var(--space-4);
   background: linear-gradient(
     180deg,
-    rgba(21, 24, 31, 0.94) 0%,
-    rgba(28, 36, 50, 0.94) 100%
+    #5eb8f0 0%,
+    #8cd4fa 58%,
+    #cdeeff 100%
   );
   border: var(--pixel-border-width) solid var(--color-border-strong);
   box-shadow:
-    inset 2px 2px 0 var(--color-border-strong),
-    inset -2px -2px 0 var(--color-border);
+    inset 0 2px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -3px 0 rgba(28, 43, 72, 0.18);
 }
 
 .eyebrow {
@@ -206,7 +207,8 @@
   font-family: var(--font-pixel);
   font-size: var(--text-xs);
   letter-spacing: 0.14em;
-  color: var(--color-accent);
+  color: var(--color-text);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
   text-transform: uppercase;
 }
 
@@ -222,7 +224,7 @@
   width: min(100%, 440px);
   height: auto;
   image-rendering: pixelated;
-  filter: drop-shadow(0 6px 12px rgba(13, 15, 20, 0.65));
+  filter: drop-shadow(0 5px 10px rgba(28, 43, 72, 0.35));
   animation: logoFloat 3.6s ease-in-out infinite;
 }
 
@@ -232,14 +234,14 @@
   font-size: var(--text-2xl);
   line-height: 1.15;
   letter-spacing: 0.04em;
-  color: var(--color-text);
+  color: var(--color-text-on-dark);
   text-shadow: 3px 3px 0 var(--color-border-strong);
 }
 
 .tagline {
   margin: var(--space-3) 0 0;
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  color: var(--color-text);
 }
 
 .menu {

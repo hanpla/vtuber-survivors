@@ -26,7 +26,8 @@
 .value {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  color: var(--color-accent);
+  font-weight: 700;
+  color: var(--color-accent-text);
   min-width: 44px;
   text-align: right;
 }

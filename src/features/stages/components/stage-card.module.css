@@ -23,7 +23,7 @@
 .stageIndex {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   letter-spacing: 0.08em;
 }
 
@@ -52,7 +52,7 @@
 }
 
 .cleared {
-  color: var(--color-text-inverse);
+  color: var(--color-text-on-dark);
   background-color: var(--color-success);
 }
 
@@ -66,8 +66,8 @@
   height: 192px;
   border: var(--pixel-border-width) solid var(--color-border-strong);
   box-shadow:
-    inset 3px 3px 0 rgba(0, 0, 0, 0.35),
-    inset -3px -3px 0 rgba(255, 255, 255, 0.08);
+    inset 2px 2px 0 rgba(28, 43, 72, 0.25),
+    inset -2px -2px 0 rgba(255, 255, 255, 0.35);
   overflow: hidden;
   display: flex;
   align-items: flex-end;
@@ -94,9 +94,9 @@
   padding: 2px var(--space-2);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  color: var(--color-text);
-  background-color: rgba(13, 15, 20, 0.82);
-  border: 1px solid var(--color-border);
+  color: var(--color-text-on-dark);
+  background-color: var(--color-hud-surface);
+  border: 1px solid var(--color-hud-border);
 }
 
 .metaGrid {

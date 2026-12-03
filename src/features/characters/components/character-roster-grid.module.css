@@ -41,15 +41,15 @@
 
 .selected {
   background-color: var(--color-secondary);
-  border-color: var(--color-accent);
+  border-color: var(--color-border-strong);
   box-shadow:
-    0 0 0 2px var(--color-accent),
+    0 0 0 3px var(--color-accent),
     var(--pixel-shadow-md);
 }
 
 .selected:hover {
   background-color: var(--color-secondary);
-  border-color: var(--color-accent-hover);
+  border-color: var(--color-border-strong);
 }
 
 .selectedBadge {
@@ -98,7 +98,7 @@
   font-family: var(--font-pixel);
   font-size: var(--text-xl);
   color: var(--color-text-muted);
-  background-color: var(--color-bg);
+  background-color: var(--color-secondary);
   border: var(--pixel-border-width) solid var(--color-border);
 }
 
@@ -112,7 +112,7 @@
   margin: 0;
   padding: var(--space-2) var(--space-3);
   font-size: var(--text-xs);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   background-color: var(--color-surface-inset);
   border: var(--pixel-border-width) solid var(--color-accent);
 }
