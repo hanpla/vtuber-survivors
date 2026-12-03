@@ -21,7 +21,7 @@
 }
 
 .dialog::backdrop {
-  background-color: rgb(10 12 18 / 0.72);
+  background-color: var(--color-backdrop-dim);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -37,9 +37,9 @@
   margin: 0;
   font-family: var(--font-pixel);
   font-size: var(--text-xl);
-  color: var(--color-accent);
+  color: var(--color-text);
   letter-spacing: 0.08em;
-  text-shadow: 2px 2px 0 var(--color-border-strong);
+  text-shadow: 2px 2px 0 var(--color-secondary-active);
 }
 
 .subtitle {

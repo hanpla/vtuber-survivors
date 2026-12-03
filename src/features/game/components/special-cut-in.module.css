@@ -21,9 +21,9 @@
         transparent
       )
       0%,
-    rgba(21, 24, 31, 0.62) 72%
+    rgba(20, 32, 58, 0.62) 72%
   );
-  animation: flashFade var(--cutin-duration, 850ms) ease-out forwards;
+  animation: flashFade var(--cutin-duration, 1400ms) ease-out forwards;
 }
 
 .impactFlash {
@@ -41,7 +41,7 @@
     transparent 85%
   );
   mix-blend-mode: screen;
-  animation: impactFlash var(--cutin-duration, 850ms) ease-out forwards;
+  animation: impactFlash var(--cutin-duration, 1400ms) ease-out forwards;
 }
 
 .band {
@@ -50,14 +50,14 @@
   overflow: hidden;
   background: linear-gradient(
     90deg,
-    rgba(17, 20, 28, 0.96) 0%,
+    rgba(18, 30, 56, 0.96) 0%,
     color-mix(
         in srgb,
         var(--cutin-accent, var(--color-danger)) 28%,
-        rgba(21, 24, 31, 0.96)
+        rgba(24, 38, 68, 0.96)
       )
       48%,
-    rgba(17, 20, 28, 0.96) 100%
+    rgba(18, 30, 56, 0.96) 100%
   );
   border-top: 4px solid var(--cutin-primary, var(--color-accent));
   border-bottom: 4px solid var(--cutin-primary, var(--color-accent));
@@ -68,8 +68,8 @@
         var(--cutin-accent, var(--color-danger)) 72%,
         transparent
       ),
-    0 10px 0 rgba(13, 15, 20, 0.88);
-  animation: bandLifecycle var(--cutin-duration, 850ms)
+    0 10px 0 rgba(16, 26, 48, 0.88);
+  animation: bandLifecycle var(--cutin-duration, 1400ms)
     cubic-bezier(0.18, 0.92, 0.28, 1) forwards;
 }
 
@@ -93,7 +93,7 @@
       transparent 49px 78px
     );
   background-size: 160px 160px;
-  animation: speedLineRush var(--cutin-duration, 850ms) linear forwards;
+  animation: speedLineRush var(--cutin-duration, 1400ms) linear forwards;
 }
 
 .stripe {
@@ -109,11 +109,11 @@
 }
 
 .stripeTop {
-  animation: stripeScrollRight var(--cutin-duration, 850ms) linear forwards;
+  animation: stripeScrollRight var(--cutin-duration, 1400ms) linear forwards;
 }
 
 .stripeBottom {
-  animation: stripeScrollLeft var(--cutin-duration, 850ms) linear forwards;
+  animation: stripeScrollLeft var(--cutin-duration, 1400ms) linear forwards;
 }
 
 .inner {
@@ -131,7 +131,7 @@
 .portraitSlot {
   flex-shrink: 0;
   padding: 6px;
-  background-color: var(--color-surface-inset);
+  background-color: var(--color-hud-surface);
   border: 3px solid var(--cutin-primary, var(--color-accent));
   box-shadow:
     0 0 22px
@@ -142,7 +142,7 @@
       ),
     var(--pixel-shadow-md);
   transform-origin: center center;
-  animation: slideFromLeft var(--cutin-duration, 850ms)
+  animation: slideFromLeft var(--cutin-duration, 1400ms)
     cubic-bezier(0.14, 1, 0.3, 1) forwards;
 }
 
@@ -150,7 +150,7 @@
   width: 240px;
   height: 135px;
   overflow: hidden;
-  background-color: var(--color-surface-inset);
+  background-color: var(--color-hud-surface);
 }
 
 .cutInImage {
@@ -161,7 +161,7 @@
   display: block;
   pointer-events: none;
   user-select: none;
-  animation: cutInZoom var(--cutin-duration, 850ms) ease-out forwards;
+  animation: cutInZoom var(--cutin-duration, 1400ms) ease-out forwards;
 }
 
 .textBlock {
@@ -169,7 +169,7 @@
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  animation: slideFromRight var(--cutin-duration, 850ms)
+  animation: slideFromRight var(--cutin-duration, 1400ms)
     cubic-bezier(0.14, 1, 0.3, 1) forwards;
 }
 
@@ -187,7 +187,7 @@
   font-family: var(--font-pixel);
   font-size: var(--text-xs);
   letter-spacing: 0.1em;
-  color: var(--color-text);
+  color: var(--color-text-on-dark);
 }
 
 .characterName {
@@ -202,7 +202,7 @@
   font-family: var(--font-pixel);
   font-size: clamp(1.45rem, 3.4vw, 2.35rem);
   line-height: 1.15;
-  color: var(--color-text);
+  color: var(--color-text-on-dark);
   letter-spacing: 0.04em;
   text-shadow:
     3px 3px 0 var(--color-border-strong),
@@ -213,7 +213,7 @@
         transparent
       );
   transform-origin: left center;
-  animation: titlePop var(--cutin-duration, 850ms)
+  animation: titlePop var(--cutin-duration, 1400ms)
     cubic-bezier(0.2, 1.25, 0.35, 1) forwards;
 }
 
@@ -407,6 +407,6 @@
   .band,
   .portraitSlot,
   .textBlock {
-    animation: flashFade var(--cutin-duration, 850ms) ease-out forwards;
+    animation: flashFade var(--cutin-duration, 1400ms) ease-out forwards;
   }
 }

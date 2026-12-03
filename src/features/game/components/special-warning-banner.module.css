@@ -12,7 +12,7 @@
 
 .banner {
   width: 100%;
-  background-color: rgba(24, 14, 20, 0.92);
+  background-color: rgba(34, 22, 46, 0.94);
   border: var(--pixel-border-width) solid var(--color-danger);
   box-shadow:
     0 0 18px rgba(217, 72, 91, 0.55),
@@ -44,7 +44,7 @@
   border: 2px solid var(--color-border-strong);
   font-family: var(--font-pixel);
   font-size: var(--text-xs);
-  color: var(--color-text);
+  color: var(--color-text-on-dark);
   letter-spacing: 0.06em;
 }
 
