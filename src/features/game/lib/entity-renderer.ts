@@ -86,12 +86,13 @@ export class EntityRenderer {
       this.hitFlashCtx = ctx;
     }
 
+    // Grow only when needed so mixed 32x32 and 48x48 hit flashes never reallocate backing stores mid-frame
     if (
-      this.hitFlashCanvas.width !== width ||
-      this.hitFlashCanvas.height !== height
+      this.hitFlashCanvas.width < width ||
+      this.hitFlashCanvas.height < height
     ) {
-      this.hitFlashCanvas.width = width;
-      this.hitFlashCanvas.height = height;
+      this.hitFlashCanvas.width = Math.max(this.hitFlashCanvas.width, width);
+      this.hitFlashCanvas.height = Math.max(this.hitFlashCanvas.height, height);
     }
 
     this.hitFlashCtx.imageSmoothingEnabled = false;
