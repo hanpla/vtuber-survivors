@@ -12,7 +12,7 @@ export type LobbyViewProps = {
   onOpenOptions: () => void;
 };
 
-const APP_VERSION_LABEL = "v0.2.0";
+const APP_VERSION_LABEL = "v0.2.1";
 const TITLE_LOGO_URL = resolveAssetUrl(UI_ASSET_PATHS.TITLE_LOGO);
 
 export function LobbyView({
