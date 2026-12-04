@@ -8,7 +8,7 @@
 }
 
 .logo {
-  padding: var(--space-5) var(--space-4) var(--space-4);
+  padding: var(--space-5) var(--space-4);
   background: linear-gradient(
     180deg,
     #5eb8f0 0%,
@@ -19,16 +19,6 @@
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.65),
     inset 0 -3px 0 rgba(28, 43, 72, 0.18);
-}
-
-.eyebrow {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-pixel);
-  font-size: var(--text-xs);
-  letter-spacing: 0.14em;
-  color: var(--color-text);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
-  text-transform: uppercase;
 }
 
 .titleHeading {
@@ -55,12 +45,6 @@
   letter-spacing: 0.04em;
   color: var(--color-text-on-dark);
   text-shadow: 3px 3px 0 var(--color-border-strong);
-}
-
-.tagline {
-  margin: var(--space-3) 0 0;
-  font-size: var(--text-sm);
-  color: var(--color-text);
 }
 
 .menu {

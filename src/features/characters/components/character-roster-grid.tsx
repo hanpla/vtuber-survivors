@@ -75,13 +75,9 @@ export function CharacterRosterGrid({
         })}
       </div>
 
-      {lockedNotice !== null ? (
+      {lockedNotice !== null && (
         <p className={styles.notice} role="status" aria-live="polite">
           {lockedNotice}
-        </p>
-      ) : (
-        <p className={styles.helper}>
-          선택한 캐릭터는 자동으로 저장되며 즉시 출격에 반영됩니다.
         </p>
       )}
     </PixelPanel>

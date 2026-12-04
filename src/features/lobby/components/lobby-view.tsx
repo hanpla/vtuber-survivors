@@ -30,7 +30,6 @@ export function LobbyView({
     <section className="screen-container screen-container--narrow">
       <PixelPanel tone="elevated" className={styles.panel}>
           <header className={styles.logo}>
-            <p className={styles.eyebrow}>PIXEL BULLET HEAVEN</p>
             <h1 className={styles.titleHeading}>
               {!hasLogoError ? (
                 <img
@@ -44,9 +43,6 @@ export function LobbyView({
                 <span className={styles.titleFallback}>VTUBER SURVIVORS</span>
               )}
             </h1>
-            <p className={styles.tagline}>
-              도트 감성 버튜버 뱀서라이크 팬게임
-            </p>
           </header>
 
           <nav className={styles.menu} aria-label="메인 메뉴">

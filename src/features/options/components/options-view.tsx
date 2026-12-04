@@ -38,7 +38,6 @@ export function OptionsView({ onBack }: OptionsViewProps) {
     <section className="screen-container">
       <ScreenHeader
         title="옵션"
-        subtitle="사운드, 게임플레이 설정 및 로컬 세이브 데이터를 관리합니다."
         action={
           <PixelButton variant="secondary" onClick={onBack}>
             뒤로가기

@@ -73,7 +73,9 @@ export function CharacterDetailPanel({ character }: CharacterDetailPanelProps) {
         <div className={styles.identity}>
           <span className={styles.titleBadge}>{character.title}</span>
           <h3 className={styles.name}>{character.name}</h3>
-          <p className={styles.description}>{character.description}</p>
+          {Boolean(character.description) && (
+            <p className={styles.description}>{character.description}</p>
+          )}
         </div>
       </div>
 

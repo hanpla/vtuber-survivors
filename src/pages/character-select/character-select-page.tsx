@@ -22,7 +22,6 @@ export function CharacterSelectPage({ onBack }: CharacterSelectPageProps) {
     <section className="screen-container">
       <ScreenHeader
         title="캐릭터 선택"
-        subtitle="출격할 버튜버를 선택하세요. 변경 사항은 자동으로 저장됩니다."
         action={
           <PixelButton variant="secondary" onClick={onBack}>
             뒤로가기

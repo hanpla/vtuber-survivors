@@ -116,9 +116,3 @@
   background-color: var(--color-surface-inset);
   border: var(--pixel-border-width) solid var(--color-accent);
 }
-
-.helper {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}

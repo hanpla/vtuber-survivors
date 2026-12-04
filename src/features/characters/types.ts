@@ -25,7 +25,7 @@ export type CharacterConfig = {
   id: string;
   name: string;
   title: string;
-  description: string;
+  description?: string;
   unlocked: boolean;
   visual: CharacterVisualConfig;
   baseStats: CharacterBaseStats;
